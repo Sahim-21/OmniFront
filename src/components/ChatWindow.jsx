@@ -7,6 +7,7 @@ function ChatWindow({
   messages,
   isLoading,
   messagesLoading,
+  modelsLoading,
   activeChatId,
   chatHistory,
   showRightPanel,
@@ -78,6 +79,10 @@ function ChatWindow({
         {messagesLoading ? (
           <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]" role="status">
             Loading conversation...
+          </div>
+        ) : messages.length === 0 && !hasActiveModel && modelsLoading ? (
+          <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]" role="status">
+            Checking your models...
           </div>
         ) : messages.length === 0 && !hasActiveModel ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-4 max-w-md mx-auto select-none">

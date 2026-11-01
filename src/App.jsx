@@ -406,6 +406,7 @@ function App() {
             messages={messages}
             isLoading={isWaiting}
             messagesLoading={messagesLoading}
+            modelsLoading={modelManager.loading}
             activeChatId={activeChatId}
             chatHistory={chatHistory}
             showRightPanel={showRightPanel}

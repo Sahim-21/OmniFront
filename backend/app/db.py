@@ -58,6 +58,12 @@ CREATE TABLE IF NOT EXISTS documents (
     UNIQUE (user_id, sha256)
 );
 CREATE INDEX IF NOT EXISTS documents_user ON documents(user_id, created_at);
+
+-- Settings for this PC, such as the active model ("ieee:low").
+CREATE TABLE IF NOT EXISTS app_settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
 """
 
 

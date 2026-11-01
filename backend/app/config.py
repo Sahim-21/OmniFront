@@ -31,6 +31,10 @@ class Settings:
     # Local Ollama server; the backend refuses any other host.
     ollama_host: str = os.environ.get("OMNI_OLLAMA_HOST", "http://127.0.0.1:11434")
     embed_model: str = os.environ.get("OMNI_EMBED_MODEL", "nomic-embed-text")
+    # Where Ollama keeps downloaded models; used for the free disk space check.
+    ollama_models_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    )
     # Paper index built by the IEEE RAG pipeline (not committed; copied in at install time).
     rag_index_path: Path = field(
         default_factory=lambda: Path(os.environ.get("OMNI_RAG_INDEX", BACKEND_DIR / "data" / "rag_index.sqlite"))
