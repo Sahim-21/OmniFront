@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Paperclip, Mic, Send } from 'lucide-react'
 import SpeechSettings from './SpeechSettings.jsx'
+import { ACCEPTED_TYPES } from '../api/documents.js'
 
 function ChatInput({
   activeTab,
@@ -28,7 +29,7 @@ function ChatInput({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".pdf,.txt,.md,.csv,.json,.py,.js,.ts,.jsx,.tsx,.java,.cpp,.c,.h,.html,.css,.xml,.yaml,.yml,.doc,.docx"
+          accept={ACCEPTED_TYPES}
           onChange={onFileAttach}
           className="hidden"
         />

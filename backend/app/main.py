@@ -6,10 +6,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats
+from . import auth, chats, documents
 from .config import Settings
 from .db import connect, init_db
 from .errors import install_error_handlers
+from .indexer import Indexer
 from .ollama import OllamaClient
 from .rag_engine import RagEngine
 
@@ -27,6 +28,17 @@ def _fail_interrupted_answers(db_path):
         conn.close()
 
 
+def _resume_indexing(db_path, indexer):
+    """Documents still 'indexing' at startup were cut off when the backend stopped: index them again."""
+    conn = connect(db_path)
+    try:
+        ids = [r["id"] for r in conn.execute("SELECT id FROM documents WHERE status = 'indexing' ORDER BY created_at")]
+    finally:
+        conn.close()
+    for doc_id in ids:
+        indexer.submit(doc_id)
+
+
 def create_app(settings: Settings | None = None, *, ollama=None, rag=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
@@ -39,6 +51,8 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None) -> Fa
     app.state.rag = rag or RagEngine(settings)
     # One answer at a time: a laptop running one local model can't usefully do more.
     app.state.generation_lock = asyncio.Lock()
+    app.state.indexer = Indexer(settings, app.state.rag)
+    _resume_indexing(settings.db_path, app.state.indexer)
 
     install_error_handlers(app)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
@@ -56,4 +70,5 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None) -> Fa
 
     app.include_router(auth.router)
     app.include_router(chats.router)
+    app.include_router(documents.router)
     return app

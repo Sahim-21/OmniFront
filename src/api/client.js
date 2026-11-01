@@ -93,6 +93,38 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
 }
 
 /**
+ * Uploads one file as multipart form data and returns the parsed JSON body.
+ * onProgress(0..100) follows the upload itself. Errors match request().
+ */
+export function upload(path, file, { onProgress, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    const token = getToken()
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_URL}${path}`)
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload = () => {
+      let data = null
+      try {
+        data = JSON.parse(xhr.responseText)
+      } catch {
+        // Empty or non-JSON body
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data)
+      else reject(failure({ status: xhr.status }, token, data))
+    }
+    xhr.onerror = () => reject(new ApiError(NETWORK_ERROR, 0))
+    xhr.onabort = () => reject(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' }))
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    const form = new FormData()
+    form.append('file', file)
+    xhr.send(form)
+  })
+}
+
+/**
  * POSTs to a Server-Sent Events endpoint and calls onEvent(name, data) for each event
  * as it arrives. Resolves when the stream ends. Errors before the stream starts
  * (validation, 401, 409...) throw ApiError exactly like request().

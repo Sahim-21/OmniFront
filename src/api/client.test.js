@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { request, streamRequest, ApiError, getToken, setToken, API_URL, UNAUTHORIZED_EVENT } from './client.js'
+import { request, streamRequest, upload, ApiError, getToken, setToken, API_URL, UNAUTHORIZED_EVENT } from './client.js'
 
 // Minimal browser stand-ins for Node: window events and localStorage.
 const events = new EventTarget()
@@ -140,6 +140,45 @@ test('streamRequest throws the backend error before the stream starts', async ()
     streamRequest('/chat', { body: {}, onEvent: () => assert.fail('no events expected') }),
     { status: 409, message: /still being written/ }
   )
+})
+
+// XMLHttpRequest stand-in: replies with `status`/`body` after reporting upload progress.
+function fakeXhr(status, body) {
+  const sent = {}
+  globalThis.FormData = class { append(k, v) { this[k] = v } }
+  globalThis.XMLHttpRequest = class {
+    constructor() { this.upload = {}; this.headers = {} }
+    open(method, url) { Object.assign(sent, { method, url }) }
+    setRequestHeader(k, v) { this.headers[k] = v; sent.headers = this.headers }
+    abort() { this.onabort?.() }
+    send(form) {
+      sent.form = form
+      this.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 })
+      this.upload.onprogress?.({ lengthComputable: true, loaded: 100, total: 100 })
+      this.status = status
+      this.responseText = JSON.stringify(body)
+      queueMicrotask(() => this.onload())
+    }
+  }
+  return sent
+}
+
+test('upload sends the file with the token and reports progress', async () => {
+  setToken('abc')
+  const sent = fakeXhr(201, { document: { id: 'd1' } })
+  const progress = []
+  const data = await upload('/documents', 'FILE', { onProgress: (p) => progress.push(p) })
+  assert.deepEqual(data, { document: { id: 'd1' } })
+  assert.equal(sent.method, 'POST')
+  assert.equal(sent.url, 'http://127.0.0.1:8000/documents')
+  assert.equal(sent.headers.Authorization, 'Bearer abc')
+  assert.equal(sent.form.file, 'FILE')
+  assert.deepEqual(progress, [50, 100])
+})
+
+test('upload turns the backend error format into an ApiError', async () => {
+  fakeXhr(413, { error: 'Files can be at most 25 MB.' })
+  await assert.rejects(upload('/documents', 'FILE'), { status: 413, message: 'Files can be at most 25 MB.' })
 })
 
 test('works when localStorage is missing', async () => {

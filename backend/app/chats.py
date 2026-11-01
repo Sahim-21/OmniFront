@@ -178,7 +178,7 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
                 chat = _own_chat(db, user["id"], body.chatId)
             else:
                 chat = _insert_chat(db, user["id"], DEFAULT_TITLE)
-            evidence = await run_in_threadpool(state.rag.evidence, question)
+            evidence = await run_in_threadpool(state.rag.evidence, question, user["id"])
 
             now = _now()
             first_message = db.execute("SELECT 1 FROM messages WHERE chat_id = ? LIMIT 1", (chat["id"],)).fetchone() is None

@@ -6,6 +6,7 @@ import DocumentPanel from './components/DocumentPanel.jsx'
 import { useAuth } from './auth/useAuth.js'
 import useSpeech from './hooks/useSpeech.js'
 import { listChats, createChat, renameChat, deleteChat, listMessages, sendMessage, toUiMessage } from './api/chats.js'
+import { listDocuments, uploadDocument, deleteDocument, getIndexStats } from './api/documents.js'
 import { TIER_LABELS } from './models/catalog.js'
 import ModelSelector from './components/ModelSelector.jsx'
 import useModelManager from './hooks/useModelManager.js'
@@ -25,9 +26,8 @@ function App() {
   const [chatHistory, setChatHistory] = useState([])
   const [chatsLoading, setChatsLoading] = useState(true)
   const [chatsError, setChatsError] = useState('')
-  const [activeDocuments, setActiveDocuments] = useState([
-    { id: 'doc-1', name: 'Doctify_Architecture.pdf', size: '2.4 MB' }
-  ])
+  const [documents, setDocuments] = useState([])
+  const [indexStats, setIndexStats] = useState(null)
 
   // Interactive UI states
   const [activeChatId, setActiveChatId] = useState(null)
@@ -75,6 +75,29 @@ function App() {
   useEffect(() => {
     loadChats()
   }, [loadChats])
+
+  // Documents from the server; local entries (uploads in progress, failed uploads) stay on top.
+  const refreshDocuments = useCallback(async () => {
+    try {
+      const [docs, stats] = await Promise.all([listDocuments(), getIndexStats()])
+      setDocuments(prev => [...prev.filter(d => d.local), ...docs])
+      setIndexStats(stats)
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    refreshDocuments()
+  }, [refreshDocuments])
+
+  // While a file is being indexed, check on it every 2 seconds
+  const anyIndexing = documents.some(d => d.status === 'indexing')
+  useEffect(() => {
+    if (!anyIndexing) return
+    const timer = setInterval(refreshDocuments, 2000)
+    return () => clearInterval(timer)
+  }, [anyIndexing, refreshDocuments])
 
   // Load the messages of the chat being opened
   useEffect(() => {
@@ -243,28 +266,38 @@ function App() {
   }
 
   const handleDeleteDoc = (id) => {
-    setActiveDocuments(prev => prev.filter(doc => doc.id !== id))
+    const doc = documents.find(d => d.id === id)
+    setDocuments(prev => prev.filter(d => d.id !== id))
+    if (!doc || doc.local) return   // never reached the server
+    deleteDocument(id)
+      .then(refreshDocuments)
+      .catch(err => {
+        toast.error(err.message)
+        refreshDocuments()
+      })
   }
 
   const handleFileAttach = (e) => {
     const files = Array.from(e.target.files)
-    if (files.length === 0) return
-
-    const newDocs = files.map((file, index) => {
-      const sizeKB = file.size / 1024
-      const sizeStr = sizeKB >= 1024 
-        ? `${(sizeKB / 1024).toFixed(1)} MB` 
-        : `${Math.round(sizeKB)} KB`
-      return {
-        id: `doc-${Date.now()}-${index}`,
-        name: file.name,
-        size: sizeStr
-      }
-    })
-
-    setActiveDocuments(prev => [...prev, ...newDocs])
-    // Reset file input so the same file can be re-selected
+    // Reset the input so the same file can be picked again
     e.target.value = ''
+    files.forEach((file, index) => {
+      const tempId = `upload-${Date.now()}-${index}`
+      const patch = (fields) => setDocuments(prev => prev.map(d => (d.id === tempId ? { ...d, ...fields } : d)))
+      setDocuments(prev => [
+        { id: tempId, local: true, name: file.name, sizeBytes: file.size, status: 'uploading', progress: 0 },
+        ...prev,
+      ])
+      uploadDocument(file, { onProgress: (progress) => patch({ progress }) })
+        .then(doc => {
+          setDocuments(prev => prev.map(d => (d.id === tempId ? doc : d)))
+          refreshDocuments()
+        })
+        .catch(err => {
+          toast.error(`${file.name}: ${err.message}`)
+          patch({ status: 'failed', error: err.message })
+        })
+    })
   }
 
   const handleMicClick = () => {
@@ -390,7 +423,8 @@ function App() {
         <DocumentPanel
           activeTab={activeTab}
           showRightPanel={showRightPanel}
-          activeDocuments={activeDocuments}
+          documents={documents}
+          stats={indexStats}
           onDeleteDoc={handleDeleteDoc}
         />
 

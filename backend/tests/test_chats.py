@@ -31,7 +31,7 @@ class FakeRag(RagEngine):
         self.error = None
         self.questions = []
 
-    def evidence(self, question):
+    def evidence(self, question, user_id=None):
         self.questions.append(question)
         if self.error:
             raise self.error

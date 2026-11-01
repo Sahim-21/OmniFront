@@ -41,6 +41,23 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_chat ON messages(chat_id, created_at);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id         TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    filename   TEXT NOT NULL,
+    stored_as  TEXT NOT NULL,          -- file name inside the uploads folder
+    size_bytes INTEGER NOT NULL,
+    sha256     TEXT NOT NULL,
+    status     TEXT NOT NULL CHECK (status IN ('indexing', 'ready', 'failed')),
+    error      TEXT,                   -- user-safe reason when status = failed
+    pages      INTEGER,
+    chunks     INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (user_id, sha256)
+);
+CREATE INDEX IF NOT EXISTS documents_user ON documents(user_id, created_at);
 """
 
 

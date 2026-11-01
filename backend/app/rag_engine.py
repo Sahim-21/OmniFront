@@ -1,6 +1,8 @@
 """Finds the evidence for a question, using the IEEE RAG pipeline's own retrieval settings."""
 
+import sqlite3
 import threading
+from pathlib import Path
 
 from rag import rag_answer, rag_embeddings, rag_retrieval, rag_store
 
@@ -19,19 +21,37 @@ class InvalidQuestion(Exception):
     """The question was rejected by retrieval's own checks (user-safe message)."""
 
 
+def user_index_path(settings, user_id) -> Path:
+    """Each user's uploaded documents live in their own index file."""
+    return Path(settings.user_index_dir) / f"{int(user_id)}.sqlite"
+
+
+def _has_documents(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is not None
+    except sqlite3.Error:
+        return False
+    finally:
+        conn.close()
+
+
 class RagEngine:
     def __init__(self, settings):
         self.settings = settings
         self._embedder = None
         self._lock = threading.Lock()
 
-    def _get_embedder(self):
+    def _make_embedder(self):
+        return rag_embeddings.OllamaEmbedder(model=self.settings.embed_model, host=self.settings.ollama_host)
+
+    def get_embedder(self):
         with self._lock:
             if self._embedder is None:
                 try:
-                    self._embedder = rag_embeddings.OllamaEmbedder(
-                        model=self.settings.embed_model, host=self.settings.ollama_host
-                    )
+                    self._embedder = self._make_embedder()
                 except rag_embeddings.EmbeddingError as exc:
                     raise RagUnavailable(
                         f"The search model ({self.settings.embed_model}) isn't available. "
@@ -39,17 +59,40 @@ class RagEngine:
                     ) from exc
             return self._embedder
 
-    def evidence(self, question):
-        """Returns the evidence list (rag_answer.Evidence) for a question; may be empty."""
+    def evidence(self, question, user_id=None):
+        """Returns the evidence list (rag_answer.Evidence) for a question; may be empty.
+
+        Without uploaded documents this is exactly the IEEE pipeline's retrieval. With them,
+        the best passages from the papers and from the user's documents compete on score.
+        """
         if not self.settings.rag_index_path.is_file():
             raise RagUnavailable("The paper index is missing. Reinstall OmniFront or rebuild the index.")
-        embedder = self._get_embedder()
+        embedder = self.get_embedder()
+        own = user_index_path(self.settings, user_id) if user_id is not None else None
         try:
-            with rag_store.VectorStore(self.settings.rag_index_path, embedder.config()) as store:
-                hits = rag_retrieval.retrieve_balanced(
-                    store, embedder, question, top_k=TOP_K, hybrid=True,
-                    max_per_paper=MAX_PER_PAPER, with_abstracts=True,
-                )
+            with rag_store.VectorStore(self.settings.rag_index_path, embedder.config()) as papers:
+                if own is None or not _has_documents(own):
+                    hits = rag_retrieval.retrieve_balanced(
+                        papers, embedder, question, top_k=TOP_K, hybrid=True,
+                        max_per_paper=MAX_PER_PAPER, with_abstracts=True,
+                    )
+                else:
+                    paper_hits = rag_retrieval.retrieve_balanced(
+                        papers, embedder, question, top_k=TOP_K, hybrid=True,
+                        max_per_paper=MAX_PER_PAPER, with_abstracts=False,
+                    )
+                    with rag_store.VectorStore(own, embedder.config()) as docs:
+                        doc_hits = rag_retrieval.retrieve(
+                            docs, embedder, question, top_k=TOP_K, hybrid=True, max_per_paper=MAX_PER_PAPER,
+                        )
+                    merged = sorted(paper_hits + doc_hits, key=lambda h: (-h.score, h.chunk_id))[:TOP_K]
+                    for rank, h in enumerate(merged, start=1):
+                        h.rank = rank
+                    # Abstracts exist only for the IEEE papers; add them for the papers that made the cut.
+                    from_papers = {id(h) for h in paper_hits}
+                    used = [h for h in merged if id(h) in from_papers]
+                    extra = rag_retrieval.add_abstracts(papers, embedder, question, used)[len(used):]
+                    hits = merged + extra
         except rag_retrieval.QueryError as exc:
             raise InvalidQuestion(f"That question can't be searched: {exc}") from exc
         except rag_store.IncompatibleIndexError as exc:

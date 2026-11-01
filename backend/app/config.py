@@ -35,6 +35,16 @@ class Settings:
     rag_index_path: Path = field(
         default_factory=lambda: Path(os.environ.get("OMNI_RAG_INDEX", BACKEND_DIR / "data" / "rag_index.sqlite"))
     )
+    # Uploaded files and each user's own search index of them.
+    uploads_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("OMNI_UPLOADS_DIR", BACKEND_DIR / "data" / "uploads"))
+    )
+    user_index_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("OMNI_USER_INDEX_DIR", BACKEND_DIR / "data" / "user_indexes"))
+    )
+    max_upload_mb: int = int(os.environ.get("OMNI_MAX_UPLOAD_MB", "25"))
+    # Run indexing in the request instead of a background thread (tests).
+    index_inline: bool = False
     # Failed logins allowed per email + client within the window before 429.
     login_max_failures: int = 5
     login_window_seconds: int = 15 * 60
