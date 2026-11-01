@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats, documents, models
+from . import auth, chats, documents, models, speech
 from .config import Settings
 from .db import connect, init_db
 from .device import probe
@@ -40,7 +40,7 @@ def _resume_indexing(db_path, indexer):
         indexer.submit(doc_id)
 
 
-def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None, transcriber=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
     _fail_interrupted_answers(settings.db_path)
@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     _resume_indexing(settings.db_path, app.state.indexer)
     app.state.device_probe = device_probe or (lambda: probe(settings.ollama_models_dir))
     app.state.downloads = models.Downloads(app.state.ollama, settings.db_path)
+    app.state.transcriber = transcriber or speech.Transcriber(settings.whisper_model, settings.whisper_dir, "140 MB")
 
     install_error_handlers(app)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
@@ -75,4 +76,5 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(chats.router)
     app.include_router(documents.router)
     app.include_router(models.router)
+    app.include_router(speech.router)
     return app

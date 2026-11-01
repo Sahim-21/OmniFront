@@ -11,6 +11,7 @@ import { TIER_LABELS } from './models/catalog.js'
 import ModelSelector from './components/ModelSelector.jsx'
 import useModelManager from './hooks/useModelManager.js'
 import useDeviceInfo from './hooks/useDeviceInfo.js'
+import useDictation, { DICTATION } from './hooks/useDictation.js'
 import { useToast } from './toast/useToast.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { FileText, Bot, Menu } from 'lucide-react'
@@ -37,7 +38,6 @@ function App() {
   const skipLoadFor = useRef(null)                    // chat whose messages are already on screen
   const abortRef = useRef(null)
   const renameSavedFor = useRef(null)
-  const [isRecording, setIsRecording] = useState(false)
   const [editingChatId, setEditingChatId] = useState(null)
   const [editTitleValue, setEditTitleValue] = useState('')
   const [activeTab, setActiveTab] = useState('chat') // 'chat', 'docs' (below lg)
@@ -50,6 +50,11 @@ function App() {
   const modelManager = useModelManager({ onError: toast.error, onSuccess: toast.success })
   const device = useDeviceInfo()
   const { activeModel } = modelManager
+  // Dictated text is added to whatever is already in the message box.
+  const addDictation = useCallback((text) => {
+    setInput(prev => (prev.trim() ? `${prev.trim()} ${text}` : text))
+  }, [])
+  const dictation = useDictation({ onText: addDictation, onError: toast.error, onSuccess: toast.success })
   
   // Auto-read each new AI reply once, after it has finished streaming.
   // `fresh` marks answers completed in this session, so opening an old chat stays quiet.
@@ -301,18 +306,14 @@ function App() {
   }
 
   const handleMicClick = () => {
-    setIsRecording(!isRecording)
-    if (!isRecording) {
-      // Simulate speech-to-text input after 3 seconds
-      setTimeout(() => {
-        setIsRecording(current => {
-          if (current) {
-            setInput("Explain the core data structures in the architecture document.")
-          }
-          return false
-        })
-      }, 3000)
+    if (dictation.state === DICTATION.RECORDING) return dictation.stop()
+    if (dictation.state === DICTATION.TRANSCRIBING) return
+    if (dictation.speech && !dictation.speech.installed) {
+      toast.info('Voice dictation needs the speech model. Download it under Voice dictation in Models.')
+      setShowModels(true)
+      return
     }
+    dictation.start()
   }
 
   return (
@@ -435,7 +436,7 @@ function App() {
         activeTab={activeTab}
         input={input}
         isLoading={isSending}
-        isRecording={isRecording}
+        dictationState={dictation.state}
         hasActiveModel={!!activeModel}
         onInputChange={setInput}
         onSend={handleSend}
@@ -450,6 +451,7 @@ function App() {
           onClose={() => setShowModels(false)}
           manager={modelManager}
           device={device}
+          dictation={dictation}
         />
       </ErrorBoundary>
 

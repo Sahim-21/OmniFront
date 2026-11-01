@@ -47,6 +47,12 @@ class Settings:
         default_factory=lambda: Path(os.environ.get("OMNI_USER_INDEX_DIR", BACKEND_DIR / "data" / "user_indexes"))
     )
     max_upload_mb: int = int(os.environ.get("OMNI_MAX_UPLOAD_MB", "25"))
+    # Offline voice dictation: Whisper model name and where it is stored.
+    whisper_model: str = os.environ.get("OMNI_WHISPER_MODEL", "base.en")
+    whisper_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("OMNI_WHISPER_DIR", BACKEND_DIR / "data" / "whisper"))
+    )
+    max_audio_mb: int = 10
     # Run indexing in the request instead of a background thread (tests).
     index_inline: bool = False
     # Failed logins allowed per email + client within the window before 429.

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Check, Download, Trash2, X, AlertTriangle, Sparkles, Cpu, RefreshCw, Clock } from 'lucide-react'
+import { Check, Download, Trash2, X, AlertTriangle, Sparkles, Cpu, RefreshCw, Clock, Mic, Loader2 } from 'lucide-react'
 import { TIER_LABELS } from '../models/catalog.js'
 import { STATUS } from '../hooks/useModelManager.js'
 import useDialogA11y from '../hooks/useDialogA11y.js'
@@ -183,6 +183,53 @@ function VersionCard({ model, version, device, recommended, state, manager, offl
   )
 }
 
+function VoiceDictation({ dictation }) {
+  const speech = dictation?.speech
+  if (!speech) return null
+  return (
+    <section aria-label="Voice dictation">
+      <div className="flex items-center gap-2 mb-1">
+        <Mic className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+        <h3 className="text-xs font-semibold">Voice dictation</h3>
+      </div>
+      <p className="text-[10px] text-[var(--text-muted)] mb-3">
+        Speak your question instead of typing it. A small speech model turns your voice into text on this PC;
+        the audio is never sent online.
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--chip-fill)] px-3.5 py-3">
+        <div className="text-[10px]">
+          <span className="block font-semibold text-[var(--text)]">Speech model</span>
+          <span className="font-mono text-[var(--text-muted)]">Whisper {speech.model} · {speech.size}</span>
+          {speech.error && !speech.downloading && (
+            <span className="mt-1 flex items-start gap-1.5 text-[var(--danger)]" role="alert">
+              <AlertTriangle className="w-3 h-3 mt-px shrink-0" aria-hidden="true" />
+              {speech.error}
+            </span>
+          )}
+        </div>
+        {speech.installed ? (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--success)]">
+            <Check className="w-3.5 h-3.5" aria-hidden="true" /> Ready
+          </span>
+        ) : speech.downloading ? (
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]" role="status">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> Downloading...
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={dictation.download}
+            className="min-h-11 lg:min-h-0 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--text)] text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            {speech.error ? 'Try again' : 'Download'}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function ComingSoon() {
   return (
     <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--border-subtle)] px-3.5 py-3 text-[10px] text-[var(--text-subtle)]">
@@ -192,10 +239,11 @@ function ComingSoon() {
   )
 }
 
-export default function ModelSelector({ open, onClose, manager, device }) {
+export default function ModelSelector({ open, onClose, manager, device, dictation }) {
   const dialogRef = useRef(null)
   const { refresh: refreshModels } = manager
   const { refresh: refreshDevice } = device
+  const refreshSpeech = dictation?.refresh
 
   useDialogA11y({ open, onClose, containerRef: dialogRef })
 
@@ -204,7 +252,8 @@ export default function ModelSelector({ open, onClose, manager, device }) {
     if (!open) return
     refreshModels()
     refreshDevice()
-  }, [open, refreshModels, refreshDevice])
+    refreshSpeech?.()
+  }, [open, refreshModels, refreshDevice, refreshSpeech])
 
   if (!open) return null
 
@@ -297,6 +346,7 @@ export default function ModelSelector({ open, onClose, manager, device }) {
                 )}
               </section>
             ))}
+            <VoiceDictation dictation={dictation} />
           </div>
         )}
       </div>

@@ -5,6 +5,9 @@ httpx==0.28.1
 numpy==2.5.4
 pypdf==6.21.4
 psutil==7.2.2
+faster-whisper==1.2.1
+# av 16+ breaks faster-whisper 1.2.1's audio decoding
+av==15.1.0
 python-multipart==0.0.33
 
 # development / tests
