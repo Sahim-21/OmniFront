@@ -28,6 +28,13 @@ class Settings:
     # Host headers accepted. Rejecting others blocks DNS-rebinding pages.
     allowed_hosts: list = field(default_factory=lambda: _list("OMNI_ALLOWED_HOSTS", ["127.0.0.1", "localhost"]))
     session_days: int = int(os.environ.get("OMNI_SESSION_DAYS", "30"))
+    # Local Ollama server; the backend refuses any other host.
+    ollama_host: str = os.environ.get("OMNI_OLLAMA_HOST", "http://127.0.0.1:11434")
+    embed_model: str = os.environ.get("OMNI_EMBED_MODEL", "nomic-embed-text")
+    # Paper index built by the IEEE RAG pipeline (not committed; copied in at install time).
+    rag_index_path: Path = field(
+        default_factory=lambda: Path(os.environ.get("OMNI_RAG_INDEX", BACKEND_DIR / "data" / "rag_index.sqlite"))
+    )
     # Failed logins allowed per email + client within the window before 429.
     login_max_failures: int = 5
     login_window_seconds: int = 15 * 60

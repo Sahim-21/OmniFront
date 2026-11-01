@@ -40,7 +40,41 @@ function SpeechControls({ msg, speech }) {
   )
 }
 
+function pages(source) {
+  const { page_start: start, page_end: end } = source
+  if (start == null) return 'page unknown'
+  return end != null && end !== start ? `pp. ${start}–${end}` : `p. ${start}`
+}
+
+function Sources({ sources }) {
+  if (!sources?.length) return null
+  return (
+    <div className="w-full mt-1 px-3 py-2 rounded-xl bg-[var(--surface-glass-25)] border border-[var(--border-subtle)]">
+      <span className="block text-[9px] font-bold tracking-wider uppercase text-[var(--text-subtle)] mb-1">Sources</span>
+      <ul className="space-y-0.5">
+        {sources.map(s => (
+          <li key={s.id} className="text-[10px] text-[var(--text-muted)] leading-snug">
+            <span className="font-mono text-[var(--accent)]">[{s.id}]</span>{' '}
+            {s.title || s.citation} · {pages(s)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function StatusNote({ msg }) {
+  let text = null
+  if (msg.status === 'failed') text = msg.text ? 'The answer was interrupted before it finished.' : 'No answer was produced. Please try again.'
+  else if (msg.warnings?.some(w => w.type === 'uncited')) text = 'This answer cites no sources. Check it against the papers.'
+  if (!text) return null
+  return <span className="text-[10px] text-[var(--danger)] px-1">{text}</span>
+}
+
 function MessageBubble({ msg, speech }) {
+  // The answer's bubble appears with its first words; until then the "searching" indicator shows.
+  if (msg.sender === 'ai' && msg.streaming && !msg.text) return null
+
   const bubble = (
     <div className={`px-4 py-3 rounded-2xl leading-relaxed text-xs ${
       msg.sender === 'user'
@@ -64,7 +98,9 @@ function MessageBubble({ msg, speech }) {
       {msg.sender === 'ai' ? (
         <div className="max-w-[75%] flex flex-col items-start gap-1">
           {bubble}
-          {speech?.supported && <SpeechControls msg={msg} speech={speech} />}
+          <Sources sources={msg.sources} />
+          <StatusNote msg={msg} />
+          {speech?.supported && !msg.streaming && msg.text && <SpeechControls msg={msg} speech={speech} />}
         </div>
       ) : bubble}
 

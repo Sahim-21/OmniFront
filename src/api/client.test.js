@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { request, ApiError, getToken, setToken, API_URL, UNAUTHORIZED_EVENT } from './client.js'
+import { request, streamRequest, ApiError, getToken, setToken, API_URL, UNAUTHORIZED_EVENT } from './client.js'
 
 // Minimal browser stand-ins for Node: window events and localStorage.
 const events = new EventTarget()
@@ -102,6 +102,44 @@ test('a 401 without a token (wrong password) does not signal logout', async () =
   await assert.rejects(request('/auth/login', { method: 'POST', body: {} }), { message: 'Invalid email or password.' })
   globalThis.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
   assert.equal(signalled, 0)
+})
+
+function respondStream(chunks) {
+  const encoder = new TextEncoder()
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init })
+    let i = 0
+    return {
+      ok: true,
+      status: 200,
+      body: { getReader: () => ({ read: async () => (i < chunks.length ? { value: encoder.encode(chunks[i++]), done: false } : { done: true }) }) },
+    }
+  }
+}
+
+test('streamRequest delivers events even when chunks split them', async () => {
+  respondStream([
+    'event: meta\ndata: {"chatId":"c1"}\n\nevent: tok',
+    'en\ndata: {"text":"Hel"}\r\n\r\nevent: token\ndata: {"text":"lo"}\n\n',
+    'event: done\ndata: {"message":{"status":"answered"}}\n\n',
+  ])
+  const seen = []
+  await streamRequest('/chat', { body: { message: 'hi' }, onEvent: (name, data) => seen.push([name, data]) })
+  assert.deepEqual(seen, [
+    ['meta', { chatId: 'c1' }],
+    ['token', { text: 'Hel' }],
+    ['token', { text: 'lo' }],
+    ['done', { message: { status: 'answered' } }],
+  ])
+  assert.equal(calls[0].init.method, 'POST')
+})
+
+test('streamRequest throws the backend error before the stream starts', async () => {
+  respond(409, { error: 'Another answer is still being written. Please wait for it to finish.' })
+  await assert.rejects(
+    streamRequest('/chat', { body: {}, onEvent: () => assert.fail('no events expected') }),
+    { status: 409, message: /still being written/ }
+  )
 })
 
 test('works when localStorage is missing', async () => {

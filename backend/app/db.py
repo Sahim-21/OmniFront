@@ -18,6 +18,29 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS chats (
+    id         TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title      TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chats_user ON chats(user_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id         TEXT PRIMARY KEY,
+    chat_id    TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+    role       TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content    TEXT NOT NULL,
+    status     TEXT NOT NULL,          -- user: sent | assistant: streaming, answered, answered_with_warnings,
+                                       -- insufficient_evidence, failed
+    sources    TEXT NOT NULL DEFAULT '[]',   -- JSON: cited passages (paper, page, citation)
+    warnings   TEXT NOT NULL DEFAULT '[]',   -- JSON: citation checker warnings
+    model      TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_chat ON messages(chat_id, created_at);
 """
 
 

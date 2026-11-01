@@ -43,45 +43,90 @@ export function clearToken() {
   }
 }
 
-/**
- * Calls the backend and returns the parsed JSON body.
- * Throws ApiError with a user-safe message on any failure.
- * A 401 on a request that carried a token means the session is gone:
- * the token is cleared and UNAUTHORIZED_EVENT is dispatched so the app logs out.
- */
-export async function request(path, { method = 'GET', body, signal } = {}) {
+async function send(path, { method, body, signal }) {
   const token = getToken()
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
-
-  let res
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    const res = await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     })
+    return { res, token }
   } catch (err) {
     if (err?.name === 'AbortError') throw err
     throw new ApiError(NETWORK_ERROR, 0)
   }
+}
 
-  let data = null
+async function readJson(res) {
   try {
-    data = await res.json()
+    return await res.json()
   } catch {
-    // Empty or non-JSON body
+    return null // Empty or non-JSON body
   }
+}
 
-  if (!res.ok) {
-    if (res.status === 401 && token) {
-      clearToken()
-      globalThis.dispatchEvent?.(new Event(UNAUTHORIZED_EVENT))
-    }
-    const message = typeof data?.error === 'string' && data.error ? data.error : GENERIC_ERROR
-    throw new ApiError(message, res.status)
+// A 401 on a request that carried a token means the session is gone:
+// clear the token and tell the app to log out.
+function failure(res, token, data) {
+  if (res.status === 401 && token) {
+    clearToken()
+    globalThis.dispatchEvent?.(new Event(UNAUTHORIZED_EVENT))
   }
+  const message = typeof data?.error === 'string' && data.error ? data.error : GENERIC_ERROR
+  return new ApiError(message, res.status)
+}
+
+/**
+ * Calls the backend and returns the parsed JSON body.
+ * Throws ApiError with a user-safe message on any failure.
+ */
+export async function request(path, { method = 'GET', body, signal } = {}) {
+  const { res, token } = await send(path, { method, body, signal })
+  const data = await readJson(res)
+  if (!res.ok) throw failure(res, token, data)
   return data
+}
+
+/**
+ * POSTs to a Server-Sent Events endpoint and calls onEvent(name, data) for each event
+ * as it arrives. Resolves when the stream ends. Errors before the stream starts
+ * (validation, 401, 409...) throw ApiError exactly like request().
+ */
+export async function streamRequest(path, { body, signal, onEvent }) {
+  const { res, token } = await send(path, { method: 'POST', body, signal })
+  if (!res.ok) throw failure(res, token, await readJson(res))
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  const emit = (block) => {
+    let name = 'message'
+    const data = []
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) name = line.slice(6).trim()
+      else if (line.startsWith('data:')) data.push(line.slice(5).trimStart())
+    }
+    if (data.length) onEvent(name, JSON.parse(data.join('\n')))
+  }
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n')
+      let end
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        emit(buffer.slice(0, end))
+        buffer = buffer.slice(end + 2)
+      }
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err
+    throw new ApiError('The connection to the backend dropped while the answer was being written.', 0)
+  }
+  if (buffer.trim()) emit(buffer)
 }

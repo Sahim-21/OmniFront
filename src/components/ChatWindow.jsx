@@ -6,6 +6,7 @@ function ChatWindow({
   activeTab,
   messages,
   isLoading,
+  messagesLoading,
   activeChatId,
   chatHistory,
   showRightPanel,
@@ -74,7 +75,11 @@ function ChatWindow({
       {/* Conversation Feed */}
       <div className="flex-1 overflow-y-auto pr-2 -mr-2 scroll-smooth">
         <div className="w-full max-w-3xl xl:max-w-4xl mx-auto h-full space-y-5">
-        {messages.length === 0 && !hasActiveModel ? (
+        {messagesLoading ? (
+          <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]" role="status">
+            Loading conversation...
+          </div>
+        ) : messages.length === 0 && !hasActiveModel ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-4 max-w-md mx-auto select-none">
             <div className="w-16 h-16 rounded-2xl bg-[var(--chip-fill)] border border-[var(--border-subtle)] flex items-center justify-center mb-6 shadow-inner text-[var(--accent)]">
               <Download className="w-8 h-8" aria-hidden="true" />
@@ -102,26 +107,26 @@ function ChatWindow({
             </div>
             <h3 className="text-sm font-semibold tracking-wider text-[var(--text)] mb-2 uppercase">Local Vector Knowledge Base</h3>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Start querying your on-device vector store. All semantic processing, embedding generation, and prompt assembly happen locally.
+              Ask about the indexed IEEE papers. Search, retrieval and the answer all run on this device, with citations to the pages used.
             </p>
 
             {/* Micro Tiles */}
             <div className="grid grid-cols-2 gap-3 w-full mt-8">
               <button
-                onClick={() => onSuggest("Identify potential scaling issues in system topology")}
+                onClick={() => onSuggest("Which classifiers does HeartGuard combine in its hard voting ensemble?")}
                 className="p-3 text-left rounded-2xl bg-[var(--chip-fill)] border border-[var(--border-subtle)] hover:border-[var(--accent-border-20)] hover:bg-[var(--accent-soft)] transition-all duration-300 group cursor-pointer"
               >
                 <Terminal className="w-4 h-4 text-[var(--accent)] mb-2 group-hover:scale-105 transition-transform" />
-                <span className="block text-[11px] font-semibold text-[var(--text)] mb-0.5">Scaling Check</span>
-                <span className="block text-[9px] text-[var(--text-subtle)] line-clamp-1">Scan for limits in architecture</span>
+                <span className="block text-[11px] font-semibold text-[var(--text)] mb-0.5">Method details</span>
+                <span className="block text-[9px] text-[var(--text-subtle)] line-clamp-1">Classifiers used in HeartGuard</span>
               </button>
               <button
-                onClick={() => onSuggest("What are the main components of Doctify architecture?")}
+                onClick={() => onSuggest("Which papers use YOLO, and what do they detect?")}
                 className="p-3 text-left rounded-2xl bg-[var(--chip-fill)] border border-[var(--border-subtle)] hover:border-[var(--accent-border-20)] hover:bg-[var(--accent-soft)] transition-all duration-300 group cursor-pointer"
               >
                 <Layers className="w-4 h-4 text-[var(--accent)] mb-2 group-hover:scale-105 transition-transform" />
-                <span className="block text-[11px] font-semibold text-[var(--text)] mb-0.5">Components List</span>
-                <span className="block text-[9px] text-[var(--text-subtle)] line-clamp-1">Query list of architectures</span>
+                <span className="block text-[11px] font-semibold text-[var(--text)] mb-0.5">Across papers</span>
+                <span className="block text-[9px] text-[var(--text-subtle)] line-clamp-1">Papers that use YOLO</span>
               </button>
             </div>
           </div>
@@ -129,7 +134,7 @@ function ChatWindow({
           messages.map(msg => <MessageBubble key={msg.id} msg={msg} speech={speech} />)
         )}
 
-        {/* Simulated Loading/RAG processing indicator */}
+        {/* Waiting for the first words: retrieval and the model reading the evidence */}
         {isLoading && (
           <div className="flex gap-3 justify-start">
             <div className="w-8 h-8 rounded-full bg-[var(--chip-fill)] border border-[var(--border-strong)] flex items-center justify-center shadow-md">
@@ -141,7 +146,7 @@ function ChatWindow({
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" style={{ animationDelay: '150ms' }}></span>
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" style={{ animationDelay: '300ms' }}></span>
               </div>
-              <span className="font-mono text-[10px] tracking-wider uppercase text-[var(--text-muted)]">Localizing RAG synthesis...</span>
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[var(--text-muted)]">Searching the papers and reading the evidence...</span>
             </div>
           </div>
         )}

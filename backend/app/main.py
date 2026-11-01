@@ -1,22 +1,44 @@
 """OmniFront local backend. Runs on the client's own PC and only listens on 127.0.0.1."""
 
+import asyncio
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth
+from . import auth, chats
 from .config import Settings
-from .db import init_db
+from .db import connect, init_db
 from .errors import install_error_handlers
+from .ollama import OllamaClient
+from .rag_engine import RagEngine
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def _fail_interrupted_answers(db_path):
+    """An answer still marked 'streaming' at startup was cut off when the backend stopped."""
+    conn = connect(db_path)
+    try:
+        conn.execute(
+            "UPDATE messages SET status = 'failed', warnings = ? WHERE status = 'streaming'",
+            ('[{"type": "stopped", "detail": "the backend stopped while answering"}]',),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def create_app(settings: Settings | None = None, *, ollama=None, rag=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
+    _fail_interrupted_answers(settings.db_path)
 
-    app = FastAPI(title="OmniFront backend", version="0.1.0")
+    app = FastAPI(title="OmniFront backend", version="0.2.0")
     app.state.settings = settings
     app.state.login_limiter = auth.LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
+    app.state.ollama = ollama or OllamaClient(settings.ollama_host)
+    app.state.rag = rag or RagEngine(settings)
+    # One answer at a time: a laptop running one local model can't usefully do more.
+    app.state.generation_lock = asyncio.Lock()
 
     install_error_handlers(app)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
@@ -33,4 +55,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(auth.router)
+    app.include_router(chats.router)
     return app

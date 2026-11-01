@@ -9,6 +9,9 @@ function Sidebar({
   drawerOpen,
   onCloseDrawer,
   chatHistory,
+  chatsLoading,
+  chatsError,
+  onRetryChats,
   activeChatId,
   editingChatId,
   editTitleValue,
@@ -94,7 +97,22 @@ function Sidebar({
 
       {/* Chat History List */}
       <div className="flex-1 overflow-y-auto space-y-1.5 pr-1.5 -mr-1.5">
-        {chatHistory.length === 0 ? (
+        {chatsLoading && chatHistory.length === 0 ? (
+          <div className="text-center py-8 text-[var(--text-faint)] text-xs" role="status">
+            Loading conversations...
+          </div>
+        ) : chatsError ? (
+          <div className="text-center py-6 px-2 text-xs" role="alert">
+            <p className="text-[var(--danger)] mb-3">{chatsError}</p>
+            <button
+              type="button"
+              onClick={onRetryChats}
+              className="min-h-11 px-4 py-2 rounded-xl bg-[var(--chip-fill)] border border-[var(--border-subtle)] hover:border-[var(--accent-border-30)] text-[var(--text)] font-semibold cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        ) : chatHistory.length === 0 ? (
           <div className="text-center py-8 text-[var(--text-faint)] text-xs italic">
             No chats yet. Start one with New Chat.
           </div>
