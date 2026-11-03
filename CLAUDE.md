@@ -52,8 +52,6 @@ Next:
 Open owner decisions (details in `docs/decision.md`):
 - Official minimum RAM: 8 GB or 16 GB (OmniFront uses ~4.2-4.6 GB on the low tier).
 - Medium tier: Ministral 3 3B (low) now outscores Qwen 7B (medium).
-- Ministral sometimes ends a reply with `INSUFFICIENT_EVIDENCE` instead of starting with it; the
-  app then shows the raw code. Possible fix in `rag_engine.py`.
 - One user per PC or several (active model is currently one setting per PC).
 - Windows only or macOS too; what the one-time payment includes.
 - Fine-tuned model: the colleagues only prepared training data (no trained model or GGUF exists).
@@ -80,7 +78,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 84 tests
+backend/.venv/Scripts/python -m pytest backend   # 90 tests
 npm test                                          # 13 tests
 npm run lint && npm run build
 
@@ -103,8 +101,9 @@ name like `phi4-mini` is listed as `phi4-mini:latest`).
   models too (Qwen 2.5 3B is non-commercial; check `ollama show <model> --license`).
 - Windows Smart App Control (on the test PC) blocks `ctranslate2`'s DLL, so voice dictation can
   fail there with "An Application Control policy has blocked this file". Not an app bug.
-- Small models drift from the answer format: the app only treats a reply as a refusal when it
-  *starts* with `INSUFFICIENT_EVIDENCE`. Read eval answers, not just scores.
+- Small models drift from the answer format. `rag_answer` (copied, unchanged) only treats a reply
+  as a refusal when it *starts* with `INSUFFICIENT_EVIDENCE`; `RagEngine.check` also accepts an
+  uncited reply whose last line gives the code. Read eval answers, not just scores.
 - `av` is pinned to 15.1: av 16+ breaks faster-whisper 1.2.1's audio decoding.
 - Never fire toasts inside React state updaters (strict mode runs them twice); use refs.
 - On low-RAM PCs, unload Ollama models before `npm run build`:

@@ -29,8 +29,10 @@ scoring at least as well. The cost is about 4 seconds more per answer: its answe
 **Consequences.**
 - Needs Ollama 0.13.1 or newer (the installer must bundle a recent Ollama).
 - Ministral sometimes puts `INSUFFICIENT_EVIDENCE` at the end of a reply instead of the start
-  (Q20 in the eval). The app then shows that text with a "no citations" warning instead of its clean
-  "not enough evidence" message. Worth handling in the app (see open questions).
+  (Q20 in the eval). Fixed in the app the same day: a reply that cites nothing and whose last line
+  gives the code now counts as a refusal (`backend/app/rag_engine.py`). Cited partial answers that
+  end with the code are still shown. Replaying every saved eval answer changed 21 uncited replies
+  (all from models' own refusals) and no cited answer.
 - Ollama's Ministral download includes an image-understanding part the app doesn't use (it isn't
   loaded into memory for text). A text-only build would download 0.85 GB less but needs a custom
   Ollama model; not done.
@@ -114,9 +116,6 @@ paper). Granite 3.3 2B refused 17 of 23 questions. Qwen 2.5 3B: licence and qual
 
 ## Still open
 
-- **Refusals at the end of a reply.** Ministral sometimes ends with `INSUFFICIENT_EVIDENCE` instead of
-  starting with it. The app could treat a reply that ends with the code as a refusal (in
-  `backend/app/rag_engine.py`, leaving the copied `backend/rag` modules unchanged).
 - **Minimum RAM to advertise (8 GB or 16 GB).** Time Ministral 3 3B on a real 8 GB laptop with a browser
   open. If it's slow but works: "8 GB minimum, 16 GB recommended". If memory is too tight, try a
   6,144-token window for the low tier only (about 0.25 GB less, needs a re-run of the eval).

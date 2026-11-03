@@ -169,7 +169,8 @@ every trick question, answers in about 18 seconds, uses 3.3 GB of memory and is 
 <tr><td>Licence</td><td class="num">Apache 2.0</td><td class="num">MIT</td></tr></table>
 <p class="small">Questions missed: Ministral Q10 (left out the alarm) and Q20; Phi-4-mini Q6 (left out recovery), Q11 (left out 25 electrons) and Q20.
 On Q20, Ministral put "INSUFFICIENT_EVIDENCE" at the end of its reply instead of the start, so the app showed that text with a "no citations"
-warning instead of its clean "not enough evidence" message. One run each; a one-question difference is within normal variation.</p>
+warning. Fixed in the app the same day: an uncited reply whose last line gives the code now shows the clean "not enough evidence" message.
+One run each; a one-question difference is within normal variation.</p>
 
 <h2>1. Results</h2>
 <table><tr><th>Model</th><th>Tier</th><th class="num">Score (of 20)</th><th class="num">Refused trick Qs</th><th class="num">Facts found</th><th class="num">Cited right paper</th><th class="num">Time / answer</th></tr>

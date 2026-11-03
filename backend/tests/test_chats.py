@@ -180,6 +180,34 @@ def test_model_says_insufficient(env):
     assert done["content"] == INSUFFICIENT_MESSAGE
 
 
+@pytest.mark.parametrize("reply", [
+    "The evidence does **not** mention a chest X-ray study.\n\n**INSUFFICIENT_EVIDENCE**",   # Ministral 3 3B
+    "The evidence does not say. Therefore, the answer is INSUFFICIENT_EVIDENCE.",          # Llama 3.2 3B
+    "Reasoning: nothing relevant.\n\nAnswer: INSUFFICIENT_EVIDENCE.",
+    "[INSUFFICIENT_EVIDENCE]",
+])
+def test_refusal_code_at_the_end_counts_as_insufficient(env, reply):
+    env["ollama"].reply = [reply]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "insufficient_evidence"
+    assert done["content"] == INSUFFICIENT_MESSAGE
+
+
+def test_cited_partial_answer_ending_with_the_code_is_kept(env):
+    # The model answered part of the question with a citation; only the rest is unsupported.
+    reply = "HeartGuard uses XGBoost [E1]. The evidence does not cover the second paper.\nINSUFFICIENT_EVIDENCE"
+    env["ollama"].reply = [reply]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "answered"
+    assert done["content"] == reply
+
+
+def test_code_mentioned_earlier_in_an_answer_is_not_a_refusal(env):
+    env["ollama"].reply = ["If nothing matched I would say INSUFFICIENT_EVIDENCE.\nBut it uses XGBoost."]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "answered_with_warnings"     # uncited, but still shown
+
+
 def test_no_evidence_skips_the_model(env):
     env["rag"].result = []
     evs = events(env["client"].post("/chat", json=SEND))
