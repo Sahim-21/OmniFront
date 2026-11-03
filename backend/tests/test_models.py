@@ -10,7 +10,7 @@ from app.models import OFFLINE, friendly_pull_error
 from app.ollama import OllamaError, OllamaUnavailable
 from app.rag_engine import RagEngine
 
-LOW, MEDIUM = "qwen2.5:3b-instruct", "qwen2.5:7b-instruct"
+LOW, MEDIUM = "phi4-mini:latest", "qwen2.5:7b-instruct"
 EMBED = "nomic-embed-text:latest"
 
 
@@ -127,7 +127,7 @@ def test_lists_catalog_with_installed_state(env):
     ieee = state["models"][0]
     assert ieee["available"] is True and ieee["recommendedTier"] == "medium"
     low = version(state)
-    assert low["status"] == "installed" and low["progress"] == 100 and low["size"] == "1.9 GB"
+    assert low["status"] == "installed" and low["progress"] == 100 and low["size"] == "2.5 GB"
     assert version(state, tier="high")["fits"] is False
     coming = {m["id"]: m for m in state["models"]}
     assert coming["atlas"]["available"] is False and coming["atlas"]["versions"] == []

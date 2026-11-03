@@ -39,7 +39,9 @@ CATALOG = (
         name="IEEE Model",
         description="Answers questions about the IEEE COSMIC 2025 papers and your own documents, with citations.",
         versions=(
-            Version("low", "qwen2.5:3b-instruct", 1.9, 8, 0, "Fast", "Basic"),
+            # Phi-4-mini (MIT) replaced Qwen 2.5 3B, whose licence is non-commercial and which scored 2-7/20
+            # on the eval (Phi-4-mini: 17/20). Ollama lists it with the ":latest" tag.
+            Version("low", "phi4-mini:latest", 2.5, 8, 0, "Fast", "Basic"),
             Version("medium", "qwen2.5:7b-instruct", 4.7, 16, 6, "Medium", "Good"),
             Version("high", "qwen2.5:14b-instruct", 9.0, 32, 12, "Slower", "Best"),
         ),
