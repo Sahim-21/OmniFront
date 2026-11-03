@@ -11,7 +11,7 @@ from app.ollama import OllamaError, OllamaUnavailable
 from app.rag_engine import RagEngine, RagUnavailable
 from rag.rag_answer import INSUFFICIENT_MESSAGE, Evidence
 
-INSTALLED = "phi4-mini:latest"
+INSTALLED = "ministral-3:3b"
 SEND = {"message": "Which classifiers does HeartGuard combine?", "modelId": "ieee", "tier": "low"}
 
 

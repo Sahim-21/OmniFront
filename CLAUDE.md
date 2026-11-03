@@ -35,9 +35,9 @@ Done (3 Nov 2026):
 1. Test PC set up; all Ollama models downloaded; Whisper model pre-downloaded.
 2. Eval of every tier plus low-tier candidates. Results: `docs/model_evaluation_2026-11-03.pdf`;
    decisions: `docs/decision.md`. Scores (20 questions, open mode): Qwen 14B 18/20 (50 s/answer),
-   Qwen 7B 16/20 (23 s), **Phi-4-mini 17/20 (15 s), now the low tier**, Qwen 3B 2-7/20 (dropped:
-   non-commercial licence, citation-only answers). 3-bit and compressed-memory builds were tried
-   and rejected (quality or speed).
+   Qwen 7B 16/20 (23 s), **Ministral 3 3B 18/20 (18 s, 3.3 GB), now the low tier**, Phi-4-mini
+   17/20 (15 s, 3.7 GB, the tested fallback), Qwen 3B 2-7/20 (dropped: non-commercial licence,
+   citation-only answers). 3-bit and compressed-memory builds were tried and rejected.
 3. The colleagues' original "17/20" was "selected" mode (papers pre-picked). Their open-mode score
    was 16/20, which the app reproduces exactly; compare future runs with 16/20. Code, index and
    questions are identical to `ieee_project`.
@@ -45,13 +45,15 @@ Done (3 Nov 2026):
 Next:
 1. Hands-on checklist (not written yet): install, sign up, upload, ask, download/cancel a model,
    real microphone, internet off, backend/Ollama down, 401 mid-session.
-2. Time Phi-4-mini on a real 8 GB laptop with a browser open (settles the minimum RAM).
+2. Time Ministral 3 3B on a real 8 GB laptop with a browser open (settles the minimum RAM).
 3. Then Phase 7: installer (Tauri/Electron + PyInstaller), offline licence key, bundled models,
-   Phi-4-mini MIT notice.
+   model licence notices, Ollama 0.13.1+ (needed by Ministral 3).
 
 Open owner decisions (details in `docs/decision.md`):
-- Official minimum RAM: 8 GB or 16 GB (OmniFront uses ~4.6-5.0 GB on the low tier).
-- Medium tier: Phi-4-mini (low) now outscores Qwen 7B (medium).
+- Official minimum RAM: 8 GB or 16 GB (OmniFront uses ~4.2-4.6 GB on the low tier).
+- Medium tier: Ministral 3 3B (low) now outscores Qwen 7B (medium).
+- Ministral sometimes ends a reply with `INSUFFICIENT_EVIDENCE` instead of starting with it; the
+  app then shows the raw code. Possible fix in `rag_engine.py`.
 - One user per PC or several (active model is currently one setting per PC).
 - Windows only or macOS too; what the one-time payment includes.
 - Fine-tuned model: the colleagues only prepared training data (no trained model or GGUF exists).
@@ -83,14 +85,15 @@ npm test                                          # 13 tests
 npm run lint && npm run build
 
 # Eval (needs Ollama + the model; ~5-20 min per model)
-backend/.venv/Scripts/python backend/eval/run_eval.py phi4-mini qwen2.5:7b-instruct
+backend/.venv/Scripts/python backend/eval/run_eval.py ministral-3:3b qwen2.5:7b-instruct
 backend/.venv/Scripts/python backend/eval/live_dashboard.py <run_eval console log>  # http://127.0.0.1:8765
 backend/.venv/Scripts/python backend/eval/make_report.py   # PDF report via Edge
 ```
 
-Ollama models: `phi4-mini:latest` (low), `qwen2.5:7b-instruct` (medium), `qwen2.5:14b-instruct`
-(high), `nomic-embed-text` (must match the index: 768 dims). The app downloads them from the
-Models screen. Catalog names must match Ollama's tag exactly (hence `:latest`).
+Ollama models: `ministral-3:3b` (low, needs Ollama 0.13.1+), `qwen2.5:7b-instruct` (medium),
+`qwen2.5:14b-instruct` (high), `nomic-embed-text` (must match the index: 768 dims). The app
+downloads them from the Models screen. Catalog names must match Ollama's tag exactly (a bare
+name like `phi4-mini` is listed as `phi4-mini:latest`).
 
 ## Conventions and gotchas
 

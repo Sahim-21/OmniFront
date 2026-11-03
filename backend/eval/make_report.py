@@ -23,8 +23,8 @@ DEFAULT_PDF = Path(r"D:\Sahim\ieee_project\eval\OmniFront_model_evaluation_2026-
 MAIN = [
     ("Qwen 2.5 14B", "High", "qwen2.5:14b-instruct", -1),
     ("Qwen 2.5 7B", "Medium", "qwen2.5:7b-instruct", -1),
-    ("Phi-4-mini", "Low (chosen)", "phi4-mini", -1),
-    ("Ministral 3 3B", "Low candidate", "ministral-3:3b", -1),
+    ("Ministral 3 3B", "Low (chosen)", "ministral-3:3b", -1),
+    ("Phi-4-mini", "Low (alternative)", "phi4-mini", -1),
     ("Llama 3.2 3B", "Low candidate", "llama3.2:3b", -1),
     ("Granite 3.3 2B", "Low candidate", "granite3.3:2b", -1),
     ("Qwen 2.5 3B", "Low (replaced)", "qwen2.5:3b-instruct", 0),
@@ -112,7 +112,7 @@ def build(results_dir, questions):
                       f"<td class='num'>{e(s['papers_cited'])}</td><td class='num'>{s['avg_seconds']:.0f} s</td></tr>")
 
     rows_size = "".join(
-        f"<tr class='{'chosen' if n == 'Phi-4-mini' else ''}'><td><b>{e(n)}</b></td><td class='num'>{p}</td>"
+        f"<tr class='{'chosen' if n == 'Ministral 3 3B' else ''}'><td><b>{e(n)}</b></td><td class='num'>{p}</td>"
         f"<td class='num'>{dl} GB</td><td class='num'>{ram} GB</td><td>{e(lic)}</td>"
         f"<td class='{'ok' if ok.startswith('Yes') else 'bad'}'>{e(ok)}</td></tr>"
         for n, p, dl, ram, lic, ok in SIZES)
@@ -153,9 +153,23 @@ def build(results_dir, questions):
 <h1>OmniFront model evaluation</h1>
 <p class="sub">Phase 6 · 3 November 2026 · test PC with 63 GB RAM, CPU only · 20-question IEEE check set + 3 unanswerable questions</p>
 
-<div class="box"><b>Decision:</b> the low tier is now <b>Phi-4-mini (4-bit)</b>, replacing Qwen 2.5 3B. Phi-4-mini scored 17/20, refused every
-trick question, answers in about 15 seconds, uses 3.7 GB of memory and is MIT-licensed. Qwen 2.5 3B scored 2–7/20 and its licence allows
-non-commercial use only. Medium (Qwen 2.5 7B) and high (Qwen 2.5 14B) are unchanged.</div>
+<div class="box"><b>Decision:</b> the low tier is now <b>Ministral 3 3B (4-bit)</b>, replacing Qwen 2.5 3B. Ministral scored 18/20, refused
+every trick question, answers in about 18 seconds, uses 3.3 GB of memory and is Apache 2.0-licensed. It was chosen over Phi-4-mini
+(17/20, ~15 s, 3.7 GB, MIT) mainly for its lower memory use on 8 GB laptops; Phi-4-mini remains the tested alternative. Qwen 2.5 3B scored
+2–7/20 and its licence allows non-commercial use only. Medium (Qwen 2.5 7B) and high (Qwen 2.5 14B) are unchanged.</div>
+
+<h2>Low tier: Ministral 3 3B vs Phi-4-mini</h2>
+<table><tr><th></th><th class="num">Ministral 3 3B (chosen)</th><th class="num">Phi-4-mini</th></tr>
+<tr><td>Score · easy / medium / hard</td><td class="num">18/20 · 5/5 · 9/10 · 4/5</td><td class="num">17/20 · 5/5 · 8/10 · 4/5</td></tr>
+<tr><td>Trick questions refused · facts found</td><td class="num">3/3 · 54/59</td><td class="num">3/3 · 53/59</td></tr>
+<tr><td>Time per answer (typical · slowest)</td><td class="num">18 s · 35 s</td><td class="num">14 s · 26 s</td></tr>
+<tr><td>Average answer length</td><td class="num">~750 characters</td><td class="num">~500 characters</td></tr>
+<tr><td>Memory while answering · download</td><td class="num"><b>3.27 GB</b> · 3.0 GB</td><td class="num">3.74 GB · 2.5 GB</td></tr>
+<tr><td>Answers that broke the app's format</td><td class="num">1 (Q20)</td><td class="num">0</td></tr>
+<tr><td>Licence</td><td class="num">Apache 2.0</td><td class="num">MIT</td></tr></table>
+<p class="small">Questions missed: Ministral Q10 (left out the alarm) and Q20; Phi-4-mini Q6 (left out recovery), Q11 (left out 25 electrons) and Q20.
+On Q20, Ministral put "INSUFFICIENT_EVIDENCE" at the end of its reply instead of the start, so the app showed that text with a "no citations"
+warning instead of its clean "not enough evidence" message. One run each; a one-question difference is within normal variation.</p>
 
 <h2>1. Results</h2>
 <table><tr><th>Model</th><th>Tier</th><th class="num">Score (of 20)</th><th class="num">Refused trick Qs</th><th class="num">Facts found</th><th class="num">Cited right paper</th><th class="num">Time / answer</th></tr>
