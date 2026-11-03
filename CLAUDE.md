@@ -43,8 +43,8 @@ Done (3 Nov 2026):
    questions are identical to `ieee_project`.
 
 Next:
-1. Hands-on checklist (not written yet): install, sign up, upload, ask, download/cancel a model,
-   real microphone, internet off, backend/Ollama down, 401 mid-session.
+1. Work through the hands-on checklist, `docs/phase6_checklist.md` (install, sign up, models,
+   asking, documents, microphone, internet off, backend/Ollama down, session expiry, 8 GB laptop).
 2. Time Ministral 3 3B on a real 8 GB laptop with a browser open (settles the minimum RAM).
 3. Then Phase 7: installer (Tauri/Electron + PyInstaller), offline licence key, bundled models,
    model licence notices, Ollama 0.13.1+ (needed by Ministral 3).
