@@ -16,7 +16,7 @@ Docs (claude.ai, same account):
 
 ## Status (3 Nov 2026)
 
-Phases 0-5 done on branch `feature/backend-auth` (pushed, not yet merged to `main`). No mock code
+Phases 0-5 done and merged into `main` (pull request #1, merge commit d029af3). No mock code
 left in the frontend.
 
 | Phase | Commit |
@@ -29,7 +29,8 @@ left in the frontend.
 
 **Next: Phase 6, testing**, on a PC with 16 GB RAM (the original dev laptop has only 4 GB and
 can't judge answer quality). Plan:
-1. Merge `feature/backend-auth` into `main` (team approved the plan).
+1. Set up the 16 GB PC: clone `main`, copy `rag_index.sqlite` and `questions_v1.json` (both live
+   in `ieee_project`, not this repo), install, download the medium model.
 2. Rerun the 20-question eval (`ieee_project/eval/questions_v1.json`; original setup scored
    17/20) on each tier, starting with medium.
 3. Write a plain hands-on checklist: install, sign up, upload, ask, download/cancel a model,
