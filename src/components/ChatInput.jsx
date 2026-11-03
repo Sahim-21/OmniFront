@@ -1,12 +1,13 @@
 import { useRef } from 'react'
-import { Paperclip, Mic, Send } from 'lucide-react'
+import { Paperclip, Mic, Send, Loader2 } from 'lucide-react'
 import SpeechSettings from './SpeechSettings.jsx'
+import { ACCEPTED_TYPES } from '../api/documents.js'
 
 function ChatInput({
   activeTab,
   input,
   isLoading,
-  isRecording,
+  dictationState,
   hasActiveModel,
   onInputChange,
   onSend,
@@ -15,6 +16,13 @@ function ChatInput({
   speech
 }) {
   const fileInputRef = useRef(null)
+  const isRecording = dictationState === 'recording'
+  const isTranscribing = dictationState === 'transcribing'
+  const micTitle = !hasActiveModel
+    ? 'Activate a model to use voice input'
+    : isRecording ? 'Listening... click to stop'
+    : isTranscribing ? 'Turning your speech into text...'
+    : 'Voice dictation (runs on this PC)'
 
   return (
     <>
@@ -28,7 +36,7 @@ function ChatInput({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".pdf,.txt,.md,.csv,.json,.py,.js,.ts,.jsx,.tsx,.java,.cpp,.c,.h,.html,.css,.xml,.yaml,.yml,.doc,.docx"
+          accept={ACCEPTED_TYPES}
           onChange={onFileAttach}
           className="hidden"
         />
@@ -51,17 +59,19 @@ function ChatInput({
         <button
           type="button"
           onClick={onMicClick}
-          disabled={!hasActiveModel}
+          disabled={!hasActiveModel || isTranscribing}
           className={`tap-target p-2 rounded-full transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             isRecording
               ? 'text-[var(--danger)] bg-[var(--danger-soft)] animate-pulse'
               : 'text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--chip-fill)]'
           }`}
-          title={!hasActiveModel ? "Activate a model to use voice input" : isRecording ? "Listening... click to stop" : "Voice dictation (speech-to-text)"}
-          aria-label={isRecording ? "Stop voice dictation" : "Start voice dictation"}
+          title={micTitle}
+          aria-label={isRecording ? 'Stop voice dictation' : isTranscribing ? 'Transcribing dictation' : 'Start voice dictation'}
           aria-pressed={isRecording}
         >
-          <Mic className="w-4.5 h-4.5" />
+          {isTranscribing
+            ? <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
+            : <Mic className="w-4.5 h-4.5" />}
         </button>
 
         {/* Main Text Input */}

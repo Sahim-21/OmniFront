@@ -5,12 +5,13 @@ import ChatInput from './components/ChatInput.jsx'
 import DocumentPanel from './components/DocumentPanel.jsx'
 import { useAuth } from './auth/useAuth.js'
 import useSpeech from './hooks/useSpeech.js'
-import { composeLocalReply } from './models/composeReply.js'
-import { MODEL_STATUS, getModelById } from './models/registry.js'
+import { listChats, createChat, renameChat, deleteChat, listMessages, sendMessage, toUiMessage } from './api/chats.js'
+import { listDocuments, uploadDocument, deleteDocument, getIndexStats } from './api/documents.js'
 import { TIER_LABELS } from './models/catalog.js'
 import ModelSelector from './components/ModelSelector.jsx'
 import useModelManager from './hooks/useModelManager.js'
 import useDeviceInfo from './hooks/useDeviceInfo.js'
+import useDictation, { DICTATION } from './hooks/useDictation.js'
 import { useToast } from './toast/useToast.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { FileText, Bot, Menu } from 'lucide-react'
@@ -23,18 +24,20 @@ function App() {
   const lastAutoReadId = useRef(null)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState([])
-  const [chatHistory, setChatHistory] = useState([
-    { id: '1', title: 'General RAG Discussion' },
-    { id: '2', title: 'Local Codebase Analysis' }
-  ])
-  const [activeDocuments, setActiveDocuments] = useState([
-    { id: 'doc-1', name: 'Doctify_Architecture.pdf', size: '2.4 MB' }
-  ])
-  
+  const [chatHistory, setChatHistory] = useState([])
+  const [chatsLoading, setChatsLoading] = useState(true)
+  const [chatsError, setChatsError] = useState('')
+  const [documents, setDocuments] = useState([])
+  const [indexStats, setIndexStats] = useState(null)
+
   // Interactive UI states
-  const [activeChatId, setActiveChatId] = useState('1')
-  const [isLoading, setIsLoading] = useState(false)
-  const [isRecording, setIsRecording] = useState(false)
+  const [activeChatId, setActiveChatId] = useState(null)
+  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [isSending, setIsSending] = useState(false)   // a question is in flight
+  const [isWaiting, setIsWaiting] = useState(false)   // ...and no words of the answer have arrived yet
+  const skipLoadFor = useRef(null)                    // chat whose messages are already on screen
+  const abortRef = useRef(null)
+  const renameSavedFor = useRef(null)
   const [editingChatId, setEditingChatId] = useState(null)
   const [editTitleValue, setEditTitleValue] = useState('')
   const [activeTab, setActiveTab] = useState('chat') // 'chat', 'docs' (below lg)
@@ -47,14 +50,90 @@ function App() {
   const modelManager = useModelManager({ onError: toast.error, onSuccess: toast.success })
   const device = useDeviceInfo()
   const { activeModel } = modelManager
+  // Dictated text is added to whatever is already in the message box.
+  const addDictation = useCallback((text) => {
+    setInput(prev => (prev.trim() ? `${prev.trim()} ${text}` : text))
+  }, [])
+  const dictation = useDictation({ onText: addDictation, onError: toast.error, onSuccess: toast.success })
   
-  // Auto-read each new AI reply once it has arrived
+  // Auto-read each new AI reply once, after it has finished streaming.
+  // `fresh` marks answers completed in this session, so opening an old chat stays quiet.
   useEffect(() => {
     const last = messages[messages.length - 1]
-    if (!last || last.sender !== 'ai' || last.id === lastAutoReadId.current) return
+    if (!last || last.sender !== 'ai' || !last.fresh || last.id === lastAutoReadId.current) return
     lastAutoReadId.current = last.id
     if (autoRead) speak(last.id, last.text)
   }, [messages, autoRead, speak])
+
+  const loadChats = useCallback(async () => {
+    setChatsLoading(true)
+    setChatsError('')
+    try {
+      setChatHistory(await listChats())
+    } catch (err) {
+      setChatsError(err.message)
+    } finally {
+      setChatsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadChats()
+  }, [loadChats])
+
+  // Documents from the server; local entries (uploads in progress, failed uploads) stay on top.
+  const refreshDocuments = useCallback(async () => {
+    try {
+      const [docs, stats] = await Promise.all([listDocuments(), getIndexStats()])
+      setDocuments(prev => [...prev.filter(d => d.local), ...docs])
+      setIndexStats(stats)
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    refreshDocuments()
+  }, [refreshDocuments])
+
+  // While a file is being indexed, check on it every 2 seconds
+  const anyIndexing = documents.some(d => d.status === 'indexing')
+  useEffect(() => {
+    if (!anyIndexing) return
+    const timer = setInterval(refreshDocuments, 2000)
+    return () => clearInterval(timer)
+  }, [anyIndexing, refreshDocuments])
+
+  // Load the messages of the chat being opened
+  useEffect(() => {
+    if (!activeChatId) return
+    if (skipLoadFor.current === activeChatId) {
+      skipLoadFor.current = null
+      return
+    }
+    let cancelled = false
+    setMessages([])
+    setMessagesLoading(true)
+    listMessages(activeChatId)
+      .then(list => { if (!cancelled) setMessages(list.map(toUiMessage)) })
+      .catch(err => { if (!cancelled) toast.error(err.message) })
+      .finally(() => { if (!cancelled) setMessagesLoading(false) })
+    return () => { cancelled = true }
+  }, [activeChatId, toast])
+
+  // Stop an answer that is still streaming (switching chats, logging out...)
+  const stopStreaming = () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+  }
+
+  const upsertChat = (chat) => setChatHistory(prev => [chat, ...prev.filter(c => c.id !== chat.id)])
+
+  const openChat = (id) => {
+    if (id === activeChatId) return
+    stopStreaming()
+    setActiveChatId(id)
+  }
 
   // Stop reading if the spoken message is gone (new chat, deleted chat)
   useEffect(() => {
@@ -63,79 +142,110 @@ function App() {
 
   const handleLogout = () => {
     stop()
+    stopStreaming()
     logout()
   }
 
   // Handlers
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault()
-    if (!input.trim() || isLoading) return
-
-    // Only IEEE Model has an in-browser pipeline; other catalog models get the 'not available' reply.
-    const model = activeModel
-      ? getModelById(activeModel.modelId) ?? {
-          id: activeModel.modelId,
-          name: activeModel.model.name,
-          status: MODEL_STATUS.COMING_SOON
-        }
-      : null
-    if (!model) return
-
-    const userMessage = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: input.trim(),
-      timestamp: new Date()
-    }
-
-    setMessages(prev => [...prev, userMessage])
     const query = input.trim()
-    const documentCount = activeDocuments.length
+    if (!query || isSending || !activeModel) return
+
+    const tempUserId = `local-${Date.now()}`
+    setMessages(prev => [...prev, { id: tempUserId, sender: 'user', text: query, status: 'sending', timestamp: new Date() }])
     setInput('')
-    setIsLoading(true)
+    setIsSending(true)
+    setIsWaiting(true)
 
-    // Local simulated reply. IEEE Model is the only registered pipeline, and it stays in-browser.
-    setTimeout(() => {
-      const reply = composeLocalReply({ query, documentCount, model })
+    const controller = new AbortController()
+    abortRef.current = controller
+    let aiId = null
+    const replaceAi = (fn) => setMessages(prev => prev.map(m => (m.id === aiId ? fn(m) : m)))
 
-      const aiMessage = {
-        id: (Date.now() + 1).toString(),
-        sender: 'ai',
-        text: reply.text,
-        timestamp: new Date()
+    try {
+      await sendMessage(
+        { chatId: activeChatId, message: query, modelId: activeModel.modelId, tier: activeModel.tier },
+        {
+          signal: controller.signal,
+          onEvent: (name, data) => {
+            if (name === 'meta') {
+              aiId = data.assistantMessageId
+              upsertChat(data.chat)
+              if (data.chatId !== activeChatId) {
+                skipLoadFor.current = data.chatId
+                setActiveChatId(data.chatId)
+              }
+              setMessages(prev => [
+                ...prev.map(m => (m.id === tempUserId ? toUiMessage(data.userMessage) : m)),
+                { id: aiId, sender: 'ai', text: '', status: 'streaming', streaming: true, sources: [], timestamp: new Date() },
+              ])
+            } else if (name === 'token') {
+              setIsWaiting(false)
+              replaceAi(m => ({ ...m, text: m.text + data.text }))
+            } else if (name === 'done') {
+              replaceAi(() => ({ ...toUiMessage(data.message), fresh: true }))
+            } else if (name === 'error') {
+              toast.error(data.error)
+              replaceAi(() => toUiMessage(data.message))
+            }
+          },
+        }
+      )
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      toast.error(err.message)
+      if (aiId) {
+        replaceAi(m => ({ ...m, streaming: false, status: 'failed' }))
+      } else {
+        // Nothing was saved: take the question back out so it can be sent again.
+        setMessages(prev => prev.filter(m => m.id !== tempUserId))
+        setInput(current => current || query)
       }
-
-      setMessages(prev => [...prev, aiMessage])
-      setIsLoading(false)
-    }, 1200)
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setIsSending(false)
+      setIsWaiting(false)
+    }
   }
 
-  const handleNewChat = () => {
-    const newId = Date.now().toString()
-    const newChat = {
-      id: newId,
-      title: 'New Chat Session'
+  const handleNewChat = async () => {
+    stopStreaming()
+    try {
+      const chat = await createChat()
+      setChatHistory(prev => [chat, ...prev])
+      skipLoadFor.current = chat.id
+      setActiveChatId(chat.id)
+      setMessages([])
+      renameSavedFor.current = null
+      setEditingChatId(chat.id)
+      setEditTitleValue(chat.title)
+    } catch (err) {
+      toast.error(err.message)
     }
-    setChatHistory(prev => [newChat, ...prev])
-    setActiveChatId(newId)
-    setMessages([])
-    setEditingChatId(newId)
-    setEditTitleValue('New Chat Session')
   }
 
   const handleRenameStart = (chat, e) => {
     e.stopPropagation()
+    renameSavedFor.current = null
     setEditingChatId(chat.id)
     setEditTitleValue(chat.title)
   }
 
   const handleRenameSave = () => {
-    if (editTitleValue.trim()) {
-      setChatHistory(prev => prev.map(item => 
-        item.id === editingChatId ? { ...item, title: editTitleValue.trim() } : item
-      ))
-    }
+    const id = editingChatId
+    // Enter saves and then the input's blur fires too: save once.
+    if (!id || renameSavedFor.current === id) return
+    renameSavedFor.current = id
     setEditingChatId(null)
+    const title = editTitleValue.trim()
+    const previous = chatHistory.find(c => c.id === id)
+    if (!title || !previous || previous.title === title) return
+    setChatHistory(prev => prev.map(c => (c.id === id ? { ...c, title } : c)))
+    renameChat(id, title).catch(err => {
+      toast.error(err.message)
+      setChatHistory(prev => prev.map(c => (c.id === id ? { ...c, title: previous.title } : c)))
+    })
   }
 
   const handleRenameKeyDown = (e) => {
@@ -150,49 +260,60 @@ function App() {
     e.stopPropagation()
     setChatHistory(prev => prev.filter(item => item.id !== id))
     if (activeChatId === id) {
+      stopStreaming()
       setMessages([])
       setActiveChatId(null)
     }
+    deleteChat(id).catch(err => {
+      toast.error(err.message)
+      loadChats()
+    })
   }
 
   const handleDeleteDoc = (id) => {
-    setActiveDocuments(prev => prev.filter(doc => doc.id !== id))
+    const doc = documents.find(d => d.id === id)
+    setDocuments(prev => prev.filter(d => d.id !== id))
+    if (!doc || doc.local) return   // never reached the server
+    deleteDocument(id)
+      .then(refreshDocuments)
+      .catch(err => {
+        toast.error(err.message)
+        refreshDocuments()
+      })
   }
 
   const handleFileAttach = (e) => {
     const files = Array.from(e.target.files)
-    if (files.length === 0) return
-
-    const newDocs = files.map((file, index) => {
-      const sizeKB = file.size / 1024
-      const sizeStr = sizeKB >= 1024 
-        ? `${(sizeKB / 1024).toFixed(1)} MB` 
-        : `${Math.round(sizeKB)} KB`
-      return {
-        id: `doc-${Date.now()}-${index}`,
-        name: file.name,
-        size: sizeStr
-      }
-    })
-
-    setActiveDocuments(prev => [...prev, ...newDocs])
-    // Reset file input so the same file can be re-selected
+    // Reset the input so the same file can be picked again
     e.target.value = ''
+    files.forEach((file, index) => {
+      const tempId = `upload-${Date.now()}-${index}`
+      const patch = (fields) => setDocuments(prev => prev.map(d => (d.id === tempId ? { ...d, ...fields } : d)))
+      setDocuments(prev => [
+        { id: tempId, local: true, name: file.name, sizeBytes: file.size, status: 'uploading', progress: 0 },
+        ...prev,
+      ])
+      uploadDocument(file, { onProgress: (progress) => patch({ progress }) })
+        .then(doc => {
+          setDocuments(prev => prev.map(d => (d.id === tempId ? doc : d)))
+          refreshDocuments()
+        })
+        .catch(err => {
+          toast.error(`${file.name}: ${err.message}`)
+          patch({ status: 'failed', error: err.message })
+        })
+    })
   }
 
   const handleMicClick = () => {
-    setIsRecording(!isRecording)
-    if (!isRecording) {
-      // Simulate speech-to-text input after 3 seconds
-      setTimeout(() => {
-        setIsRecording(current => {
-          if (current) {
-            setInput("Explain the core data structures in the architecture document.")
-          }
-          return false
-        })
-      }, 3000)
+    if (dictation.state === DICTATION.RECORDING) return dictation.stop()
+    if (dictation.state === DICTATION.TRANSCRIBING) return
+    if (dictation.speech && !dictation.speech.installed) {
+      toast.info('Voice dictation needs the speech model. Download it under Voice dictation in Models.')
+      setShowModels(true)
+      return
     }
+    dictation.start()
   }
 
   return (
@@ -258,12 +379,15 @@ function App() {
           drawerOpen={drawerOpen && !isDesktop}
           onCloseDrawer={closeDrawer}
           chatHistory={chatHistory}
+          chatsLoading={chatsLoading}
+          chatsError={chatsError}
+          onRetryChats={loadChats}
           activeChatId={activeChatId}
           editingChatId={editingChatId}
           editTitleValue={editTitleValue}
           onEditTitleChange={setEditTitleValue}
           onSelectChat={(id) => {
-            setActiveChatId(id)
+            openChat(id)
             closeDrawer()
           }}
           onNewChat={() => {
@@ -281,7 +405,9 @@ function App() {
           <ChatWindow
             activeTab={activeTab}
             messages={messages}
-            isLoading={isLoading}
+            isLoading={isWaiting}
+            messagesLoading={messagesLoading}
+            modelsLoading={modelManager.loading}
             activeChatId={activeChatId}
             chatHistory={chatHistory}
             showRightPanel={showRightPanel}
@@ -299,7 +425,8 @@ function App() {
         <DocumentPanel
           activeTab={activeTab}
           showRightPanel={showRightPanel}
-          activeDocuments={activeDocuments}
+          documents={documents}
+          stats={indexStats}
           onDeleteDoc={handleDeleteDoc}
         />
 
@@ -308,8 +435,8 @@ function App() {
       <ChatInput
         activeTab={activeTab}
         input={input}
-        isLoading={isLoading}
-        isRecording={isRecording}
+        isLoading={isSending}
+        dictationState={dictation.state}
         hasActiveModel={!!activeModel}
         onInputChange={setInput}
         onSend={handleSend}
@@ -324,6 +451,7 @@ function App() {
           onClose={() => setShowModels(false)}
           manager={modelManager}
           device={device}
+          dictation={dictation}
         />
       </ErrorBoundary>
 

@@ -1,13 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { getCatalogModel } from '../models/catalog.js'
+import { getModels, startDownload, cancelDownload, deleteModel, setActiveModel } from '../api/models.js'
+import { TIER_LABELS } from '../models/catalog.js'
 
-// MOCK downloader. All model operations go through this hook so a real
-// backend (download service, local runtime) can replace the timers later.
-const STORAGE_KEY = 'omnifront.models'
-const DOWNLOAD_MS = 8000
-const TICK_MS = 200
-// Mock failure rate so the error path can be exercised; set to 0 to disable.
-const FAILURE_RATE = 0.1
+// Model state lives in the backend (Ollama does the downloading), so downloads keep going
+// across page refreshes. This hook polls GET /models while anything is downloading.
+const POLL_MS = 1000
 
 export const STATUS = {
   NOT_INSTALLED: 'not-installed',
@@ -17,28 +14,23 @@ export const STATUS = {
 }
 
 const keyOf = (modelId, tier) => `${modelId}:${tier}`
+const EMPTY_VERSION = { status: STATUS.NOT_INSTALLED, progress: 0 }
 
-function isValidKey(key) {
-  if (typeof key !== 'string') return false
-  const [modelId, tier] = key.split(':')
-  return !!getCatalogModel(modelId)?.versions.some(v => v.tier === tier)
-}
-
-function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    const installed = Array.isArray(saved?.installed) ? saved.installed.filter(isValidKey) : []
-    const active = installed.includes(saved?.active) ? saved.active : null
-    return { installed, active }
-  } catch {
-    return { installed: [], active: null }
+function versionsByKey(state) {
+  const out = {}
+  for (const model of state?.models ?? []) {
+    for (const v of model.versions) out[keyOf(model.id, v.tier)] = { ...v, model }
   }
+  return out
 }
+
+const labelOf = (model, tier) => `${model.name} (${TIER_LABELS[tier] ?? tier})`
 
 export default function useModelManager({ onError, onSuccess } = {}) {
-  const [{ installed, active }, setSaved] = useState(loadState)
-  const [downloads, setDownloads] = useState({}) // key -> progress 0..100
-  const timers = useRef({})
+  const [state, setState] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const previous = useRef({})
   const onErrorRef = useRef(onError)
   const onSuccessRef = useRef(onSuccess)
 
@@ -47,92 +39,79 @@ export default function useModelManager({ onError, onSuccess } = {}) {
     onSuccessRef.current = onSuccess
   }, [onError, onSuccess])
 
-  useEffect(() => {
+  // Announce downloads that finished or failed since the last update.
+  const apply = useCallback((next) => {
+    const before = previous.current
+    const after = versionsByKey(next)
+    for (const [key, v] of Object.entries(after)) {
+      if (before[key]?.status !== STATUS.DOWNLOADING || v.status === STATUS.DOWNLOADING) continue
+      const label = labelOf(v.model, v.tier)
+      if (v.status === STATUS.ACTIVE) onSuccessRef.current?.(`${label} is ready. You can start chatting.`)
+      else if (v.status === STATUS.INSTALLED) onSuccessRef.current?.(`${label} downloaded. Set it active to use it.`)
+      else if (v.error) onErrorRef.current?.(`Download failed for ${label}: ${v.error}`)
+    }
+    previous.current = after
+    setState(next)
+  }, [])
+
+  const refresh = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ installed, active }))
-    } catch {
-      // Storage unavailable; state just won't persist
+      apply(await getModels())
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
-  }, [installed, active])
+  }, [apply])
 
-  // Stop any running mock downloads on unmount
   useEffect(() => {
-    const running = timers.current
-    return () => Object.values(running).forEach(clearInterval)
-  }, [])
+    refresh()
+  }, [refresh])
 
-  const clearTimer = (key) => {
-    clearInterval(timers.current[key])
-    delete timers.current[key]
-  }
+  const downloading = Object.values(versionsByKey(state)).some(v => v.status === STATUS.DOWNLOADING)
+  useEffect(() => {
+    if (!downloading) return
+    const timer = setInterval(refresh, POLL_MS)
+    return () => clearInterval(timer)
+  }, [downloading, refresh])
 
-  const download = useCallback((modelId, tier) => {
-    const key = keyOf(modelId, tier)
-    if (timers.current[key] || !isValidKey(key)) return
-
-    const label = `${getCatalogModel(modelId).name} (${tier})`
-    const failAt = Math.random() < FAILURE_RATE ? 20 + Math.random() * 60 : null
-    const fail = (reason) => {
-      clearTimer(key)
-      setDownloads(({ [key]: _failed, ...rest }) => rest)
-      onErrorRef.current?.(`Download failed for ${label}: ${reason}`)
+  // Runs a model action; the backend answers with the new full state.
+  const act = useCallback(async (call) => {
+    try {
+      apply(await call())
+    } catch (err) {
+      onErrorRef.current?.(err.message)
+      refresh()
     }
+  }, [apply, refresh])
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      onErrorRef.current?.(`Can't download ${label} while offline. Check your connection and try again.`)
-      return
-    }
+  const download = useCallback((modelId, tier) => act(() => startDownload(modelId, tier)), [act])
+  const cancel = useCallback((modelId, tier) => act(() => cancelDownload(modelId, tier)), [act])
+  const remove = useCallback((modelId, tier) => act(() => deleteModel(modelId, tier)), [act])
+  const setActive = useCallback((modelId, tier) => act(() => setActiveModel(modelId, tier)), [act])
 
-    let progress = 0
-    setDownloads(prev => ({ ...prev, [key]: 0 }))
-    timers.current[key] = setInterval(() => {
-      progress = Math.min(100, progress + 100 / (DOWNLOAD_MS / TICK_MS))
-      if (navigator.onLine === false) return fail('connection lost.')
-      if (failAt !== null && progress >= failAt) return fail('the server dropped the connection. Please try again.')
-      if (progress < 100) {
-        setDownloads(prev => ({ ...prev, [key]: progress }))
-        return
-      }
-      clearTimer(key)
-      setDownloads(({ [key]: _done, ...rest }) => rest)
-      setSaved(prev => (prev.installed.includes(key) ? prev : { ...prev, installed: [...prev.installed, key] }))
-      onSuccessRef.current?.(`${label} downloaded. Set it active to start chatting.`)
-    }, TICK_MS)
-  }, [])
+  const byKey = versionsByKey(state)
+  const getVersionState = (modelId, tier) => byKey[keyOf(modelId, tier)] ?? EMPTY_VERSION
 
-  const cancel = useCallback((modelId, tier) => {
-    const key = keyOf(modelId, tier)
-    clearTimer(key)
-    setDownloads(({ [key]: _cancelled, ...rest }) => rest)
-  }, [])
-
-  const remove = useCallback((modelId, tier) => {
-    const key = keyOf(modelId, tier)
-    setSaved(prev => ({
-      installed: prev.installed.filter(k => k !== key),
-      active: prev.active === key ? null : prev.active,
-    }))
-  }, [])
-
-  const setActive = useCallback((modelId, tier) => {
-    const key = keyOf(modelId, tier)
-    setSaved(prev => (prev.installed.includes(key) ? { ...prev, active: key } : prev))
-  }, [])
-
-  const getVersionState = (modelId, tier) => {
-    const key = keyOf(modelId, tier)
-    if (key in downloads) return { status: STATUS.DOWNLOADING, progress: downloads[key] }
-    if (active === key) return { status: STATUS.ACTIVE, progress: 100 }
-    if (installed.includes(key)) return { status: STATUS.INSTALLED, progress: 100 }
-    return { status: STATUS.NOT_INSTALLED, progress: 0 }
-  }
-
+  const active = state?.active
   const activeModel = active
-    ? (() => {
-        const [modelId, tier] = active.split(':')
-        return { modelId, tier, model: getCatalogModel(modelId) }
-      })()
+    ? { modelId: active.modelId, tier: active.tier, model: state.models.find(m => m.id === active.modelId) }
     : null
 
-  return { hasInstalled: installed.length > 0, getVersionState, download, cancel, remove, setActive, activeModel }
+  return {
+    models: state?.models ?? [],
+    ollamaRunning: state?.ollamaRunning ?? true,
+    embedding: state?.embedding ?? null,
+    loading,
+    error,
+    refresh,
+    hasInstalled: Object.values(byKey).some(v => v.status === STATUS.INSTALLED || v.status === STATUS.ACTIVE),
+    getVersionState,
+    download,
+    cancel,
+    remove,
+    setActive,
+    activeModel,
+  }
 }

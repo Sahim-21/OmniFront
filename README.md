@@ -9,10 +9,13 @@ A high-fidelity, "anti-gravity" glassmorphic chatbot interface designed for offl
 - **Responsive Layout**: No edge-to-edge container locking. Everything floats elegantly.
 
 ## Structure
-- [index.html](file:///C:/Users/sahim/.gemini/antigravity/scratch/antigravity-chatbot-ui/index.html): HTML Entrypoint.
-- [src/main.jsx](file:///C:/Users/sahim/.gemini/antigravity/scratch/antigravity-chatbot-ui/src/main.jsx): React mounter.
-- [src/App.jsx](file:///C:/Users/sahim/.gemini/antigravity/scratch/antigravity-chatbot-ui/src/App.jsx): The core chatbot interface containing state for conversation management, rename/delete actions on history, active document indexing, simulated voice processing, and user/AI floating bubble lists.
-- [src/index.css](file:///C:/Users/sahim/.gemini/antigravity/scratch/antigravity-chatbot-ui/src/index.css): Core stylesheet loaded with Tailwind CSS v4 and keyframed ambient glow animations.
+- [index.html](index.html): HTML entry point.
+- [src/main.jsx](src/main.jsx): React mounter and routes.
+- [src/App.jsx](src/App.jsx): The chat interface: conversations, documents, voice and message list.
+- [src/api/client.js](src/api/client.js): The one place that calls the backend (base URL, token, errors, 401 handling).
+- [src/auth/](src/auth/): Login, signup and session handling against the backend.
+- [src/index.css](src/index.css): Core stylesheet with Tailwind CSS v4 and the ambient glow animations.
+- [backend/](backend/): The local FastAPI backend. It runs on the user's own PC and only listens on 127.0.0.1.
 
 ## Interactive Features
 1. **Interactive Chat Input**: Type in the floating pill dock at the bottom and submit. It immediately clears and publishes your message.
@@ -28,10 +31,31 @@ A high-fidelity, "anti-gravity" glassmorphic chatbot interface designed for offl
 
 ## How to Run Locally
 
-### Start Development Server
-From the root of the project, run:
+Login now goes through the real backend, so start it first.
+
+### 1. Backend (first time)
+```bash
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+```
+On macOS or Linux, use `backend/.venv/bin/python` instead.
+
+### 2. Start the backend
+```bash
+backend/.venv/Scripts/python backend/run.py
+```
+It listens on http://127.0.0.1:8000 and keeps its database in `backend/data/` (not committed).
+
+### 3. Start the frontend
 ```bash
 npm run dev
+```
+The frontend calls `http://127.0.0.1:8000` by default. To change it, copy `.env.example` to `.env` and set `VITE_API_URL`.
+
+### Tests
+```bash
+npm test
+backend/.venv/Scripts/python -m pytest backend
 ```
 
 ### Build for Production
