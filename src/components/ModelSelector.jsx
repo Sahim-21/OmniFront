@@ -6,7 +6,7 @@ import useDialogA11y from '../hooks/useDialogA11y.js'
 
 const fmtGB = (gb) => (gb >= 10 ? Math.round(gb) : gb.toFixed(1))
 
-function DeviceSummary({ info }) {
+export function DeviceSummary({ info }) {
   const { device, error } = info
   if (!device) {
     return (

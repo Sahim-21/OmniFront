@@ -14,6 +14,13 @@ when no pack exists. The catalog is domains × the same three tiers (`catalog.Ca
 Atlas/Sage placeholders are gone, each question searches its domain's index, index stats follow
 the active domain, and `GET /domains` lists them. `reload_domains(app)` picks up newly installed
 packs. Checked live on port 8123 with the IEEE index as a real pack.
+**Step 7.3 done:** first-run setup (`src/pages/Setup.jsx`): Welcome → Account → Domain → Model
+(PC hardware shown, recommended tier highlighted, any tier selectable) → Install (download with
+progress and cancel, optional voice model) → Finish. The account is created first so later steps
+use the normal logged-in endpoints; only `GET /setup/status` is public. `POST /setup/finish`
+checks the domain and model are installed, makes them active and marks the install set up.
+Installs with an active model from before count as set up. Tested by the owner on a fresh
+data folder (port 8124). The licence step goes before Account in 7.4.
 
 ---
 

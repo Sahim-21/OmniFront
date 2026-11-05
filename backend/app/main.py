@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats, documents, domains, models, speech
+from . import auth, chats, documents, domains, models, setup, speech
 from .catalog import Catalog
 from .config import Settings
 from .domains import load_domains
@@ -90,6 +90,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(domains.router)
     app.include_router(models.router)
     app.include_router(speech.router)
+    app.include_router(setup.router)
     # Last, so every API route above takes priority over the screens' catch-all.
     if settings.frontend_dir:
         mount_frontend(app, settings.frontend_dir)
