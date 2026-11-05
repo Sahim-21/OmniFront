@@ -35,3 +35,9 @@ __pycache__/
 
 # Written by backend/packaging/build_backend.py for each build; never committed
 backend/app/_build_keys.py
+
+# Desktop app (Tauri): dependencies and generated files; build output goes to E:
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/staging
