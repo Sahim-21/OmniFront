@@ -21,6 +21,16 @@ use the normal logged-in endpoints; only `GET /setup/status` is public. `POST /s
 checks the domain and model are installed, makes them active and marks the install set up.
 Installs with an active model from before count as set up. Tested by the owner on a fresh
 data folder (port 8124). The licence step goes before Account in 7.4.
+**Step 7.4 done:** licence check in the app. `backend/app/licence.py` (PC id = SHA-256 of a salt +
+Windows `MachineGuid`; Ed25519 certificate check; `<data>/licence/activation.cert`),
+`licensing.py` (endpoints, `require_domain`), setup's new Licence step and an `/activate` screen
+for installs that lose their licence. Online and offline (request file / activation file)
+activation. Only licensed domains can be used; replacing a working licence needs a login.
+`PRODUCTION_KEYS` is empty until the portal's key exists; the development key (`dev-1`, private
+half in `D:\Sahim\omnirag-dev-keys`) and `OMNI_DEV_SKIP_LICENCE` work only when running from
+source. `backend/tools/dev_portal.py` implements the activation API (seat limits, revocation,
+re-issue for the same PC) as the reference for the real portal. Tested by the owner offline on
+port 8125; seat limits and refusals checked live.
 
 ---
 

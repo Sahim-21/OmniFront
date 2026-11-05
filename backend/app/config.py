@@ -1,6 +1,7 @@
 """Backend settings, read from environment variables with local-first defaults."""
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -70,6 +71,14 @@ class Settings:
         default_factory=_path("OMNI_WHISPER_DIR", "whisper")
     )
     max_audio_mb: int = 10
+    # Licence (licence.py): the activation certificate's folder, the licence portal, and whether a
+    # licence is needed at all. Skipping it is only possible when running from source (development
+    # and tests); the packaged app always requires one.
+    licence_dir: Path = field(default_factory=_path("OMNI_LICENCE_DIR", "licence"))
+    portal_url: str = os.environ.get("OMNI_PORTAL_URL", "http://127.0.0.1:9100")   # dev portal until the real one exists
+    licence_required: bool = field(
+        default_factory=lambda: not (os.environ.get("OMNI_DEV_SKIP_LICENCE") == "1" and not getattr(sys, "frozen", False))
+    )
     # Built screens (`npm run build` output). When set, the backend serves them itself, so the
     # installed app needs no separate web server. Unset in development (Vite serves them).
     frontend_dir: Path | None = field(

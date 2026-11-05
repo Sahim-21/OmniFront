@@ -52,11 +52,22 @@ function Waiting({ error, onRetry }) {
   )
 }
 
-// The normal screens: sent to /setup until the install has been set up.
+// The normal screens: sent to /setup until the install has been set up, and to /activate when
+// it has no valid licence (e.g. after Windows was reinstalled).
 export function RequireSetup({ children }) {
   const { status, error, refresh } = useSetup()
   if (!status) return <Waiting error={error} onRetry={refresh} />
   if (!status.setupDone) return <Navigate to="/setup" replace />
+  if (!status.licensed) return <Navigate to="/activate" replace />
+  return children
+}
+
+// The activation screen: only while a set-up install has no valid licence.
+export function ActivateOnlyRoute({ children }) {
+  const { status, error, refresh } = useSetup()
+  if (!status) return <Waiting error={error} onRetry={refresh} />
+  if (!status.setupDone) return <Navigate to="/setup" replace />
+  if (status.licensed) return <Navigate to="/" replace />
   return children
 }
 

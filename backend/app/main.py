@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats, documents, domains, models, setup, speech
+from . import auth, chats, documents, domains, licensing, models, setup, speech
 from .catalog import Catalog
 from .config import Settings
 from .domains import load_domains
@@ -15,6 +15,7 @@ from .device import probe
 from .errors import install_error_handlers
 from .frontend import mount_frontend
 from .indexer import Indexer
+from .licence import LicenceState
 from .ollama import OllamaClient
 from .rag_engine import RagEngine
 
@@ -50,7 +51,8 @@ def reload_domains(app):
     app.state.catalog = Catalog(app.state.domains)
 
 
-def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None, transcriber=None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None, transcriber=None,
+               licence=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
     _fail_interrupted_answers(settings.db_path)
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.state.ollama = ollama or OllamaClient(settings.ollama_host)
     app.state.rag = rag or RagEngine(settings)
     reload_domains(app)
+    app.state.licence = licence or LicenceState(settings.licence_dir)
     # One answer at a time: a laptop running one local model can't usefully do more.
     app.state.generation_lock = asyncio.Lock()
     app.state.generating_model = None   # Ollama name of the model writing that answer, if any
@@ -91,6 +94,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(models.router)
     app.include_router(speech.router)
     app.include_router(setup.router)
+    app.include_router(licensing.router)
     # Last, so every API route above takes priority over the screens' catch-all.
     if settings.frontend_dir:
         mount_frontend(app, settings.frontend_dir)

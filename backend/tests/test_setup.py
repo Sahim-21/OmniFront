@@ -26,18 +26,18 @@ def sign_up(client):
 
 
 def test_a_new_install_needs_setup_and_says_so_without_a_login(env):
-    assert env["client"].get("/setup/status").json() == {"setupDone": False, "hasUsers": False}
+    assert env["client"].get("/setup/status").json() == {"setupDone": False, "hasUsers": False, "licensed": True}
 
 
 def test_finishing_setup_activates_the_choice_and_is_remembered(env):
     c = env["client"]
     sign_up(c)
-    assert c.get("/setup/status").json() == {"setupDone": False, "hasUsers": True}
+    assert c.get("/setup/status").json() == {"setupDone": False, "hasUsers": True, "licensed": True}
     assert c.post("/setup/finish", json={"domainId": "ieee", "tier": "low"}).json()["setupDone"] is True
     assert c.get("/models").json()["active"] == {"modelId": "ieee", "tier": "low"}
 
     c.headers.pop("Authorization")
-    assert c.get("/setup/status").json() == {"setupDone": True, "hasUsers": True}
+    assert c.get("/setup/status").json() == {"setupDone": True, "hasUsers": True, "licensed": True}
 
 
 def test_finishing_needs_a_login(env):

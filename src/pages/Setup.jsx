@@ -10,11 +10,13 @@ import { DeviceSummary } from '../components/ModelSelector.jsx'
 import { getDomains, finishSetup } from '../api/setup.js'
 import { getSpeechStatus, downloadSpeechModel } from '../api/speech.js'
 import { TIER_LABELS } from '../models/catalog.js'
+import LicenceActivation from '../components/LicenceActivation.jsx'
 
-// First-run setup. The account comes first, so every later step uses the normal logged-in
-// endpoints. A licence step will go before it (Phase 7.4).
+// First-run setup. Activation and the account come first, so every later step uses the normal
+// logged-in endpoints. The licence step is skipped when the PC is already activated.
 const STEPS = [
   { id: 'welcome', label: 'Welcome' },
+  { id: 'licence', label: 'Licence' },
   { id: 'account', label: 'Account' },
   { id: 'domain', label: 'Domain' },
   { id: 'model', label: 'Model' },
@@ -74,6 +76,7 @@ function WelcomeStep({ onNext }) {
         or upload leaves it.
       </p>
       <ul className="mt-4 space-y-2 text-xs text-[var(--text-muted)]">
+        <li className="flex gap-2"><Check className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />Activate with your licence key</li>
         <li className="flex gap-2"><Check className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />Create the first account for this PC</li>
         <li className="flex gap-2"><Check className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />Choose what OmniRAG should know about (the domain)</li>
         <li className="flex gap-2"><Check className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />Choose a model that suits this PC and download it (internet needed once)</li>
@@ -390,9 +393,14 @@ function SignedInSteps({ step, setStep }) {
 
 export default function Setup() {
   const { user } = useAuth()
-  const { status } = useSetup()
-  const [step, setStep] = useState(user ? 'domain' : 'welcome')
+  const { status, refresh } = useSetup()
+  const [step, setStep] = useState(user && status?.licensed ? 'domain' : 'welcome')
   const signedInStep = ['domain', 'model', 'install'].includes(step)
+  const afterLicence = () => setStep(user ? 'domain' : 'account')
+  const activated = async () => {
+    await refresh()
+    afterLicence()
+  }
 
   return (
     <div className="fixed inset-0 bg-[var(--bg)] overflow-y-auto overflow-x-hidden text-[var(--text)]">
@@ -410,9 +418,19 @@ export default function Setup() {
             </div>
           </div>
           <StepBar current={step} />
-          {step === 'welcome' && <WelcomeStep onNext={() => setStep(user ? 'domain' : 'account')} />}
+          {step === 'welcome' && <WelcomeStep onNext={() => (status?.licensed ? afterLicence() : setStep('licence'))} />}
+          {step === 'licence' && (
+            <LicenceActivation
+              onActivated={activated}
+              footer={
+                <button type="button" onClick={() => setStep('welcome')} className={secondaryBtn}>
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Back
+                </button>
+              }
+            />
+          )}
           {step === 'account' && (
-            <AccountStep hasUsers={!!status?.hasUsers} onBack={() => setStep('welcome')} onNext={() => setStep('domain')} />
+            <AccountStep hasUsers={!!status?.hasUsers} onBack={() => setStep(status?.licensed ? 'welcome' : 'licence')} onNext={() => setStep('domain')} />
           )}
           {signedInStep && user && <SignedInSteps step={step} setStep={setStep} />}
           {signedInStep && !user && (

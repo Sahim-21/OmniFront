@@ -16,6 +16,7 @@ from rag.rag_answer import INSUFFICIENT_MESSAGE
 from .auth import current_user, get_db
 from .db import connect
 from .errors import ApiError
+from .licensing import require_domain
 from .ollama import OllamaError, OllamaUnavailable
 from .rag_engine import LLM_OPTIONS, InvalidQuestion, RagUnavailable
 
@@ -168,6 +169,7 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
     if model is None:
         raise ApiError(400, "Unknown model. Pick one from Models.")
     domain = state.catalog.domain(body.modelId)
+    require_domain(state, domain)
 
     try:
         installed = await state.ollama.installed_models()

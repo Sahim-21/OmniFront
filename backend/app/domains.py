@@ -22,6 +22,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 
 from .auth import current_user
+from .licensing import domain_allowed
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -103,7 +104,7 @@ def load_domains(folders, legacy_ieee_index: Path) -> list:
     return sorted(found.values(), key=lambda d: (d.id != IEEE_ID, d.name.lower()))
 
 
-def domain_out(d: Domain):
+def domain_out(d: Domain, licensed=True):
     return {
         "id": d.id,
         "name": d.name,
@@ -111,9 +112,11 @@ def domain_out(d: Domain):
         "version": d.version,
         "installed": d.installed,
         "suggestions": list(d.suggestions),
+        "licensed": licensed,
     }
 
 
 @router.get("/domains")
 def list_domains(request: Request, user=Depends(current_user)):
-    return {"domains": [domain_out(d) for d in request.app.state.domains]}
+    state = request.app.state
+    return {"domains": [domain_out(d, domain_allowed(state, d.id)) for d in state.domains]}
