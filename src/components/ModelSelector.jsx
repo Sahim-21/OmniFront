@@ -31,7 +31,7 @@ function DeviceSummary({ info }) {
       {device.belowMinimum ? (
         <span className="basis-full flex items-start gap-1.5 text-[var(--warning)] leading-snug">
           <AlertTriangle className="w-3 h-3 mt-px shrink-0" aria-hidden="true" />
-          This PC has {fmtGB(device.ramGB)} GB of RAM. OmniFront models need at least {device.minimumRamGB} GB, so even
+          This PC has {fmtGB(device.ramGB)} GB of RAM. OmniRAG models need at least {device.minimumRamGB} GB, so even
           the Low version may run very slowly or fail.
         </span>
       ) : (

@@ -7,6 +7,17 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
+def data_dir() -> Path:
+    """Folder for everything the app writes. The installed app points this at ProgramData
+    (one folder shared by every user of the PC); development keeps backend/data."""
+    return Path(os.environ.get("OMNI_DATA_DIR") or BACKEND_DIR / "data")
+
+
+def _path(env_name, *parts):
+    """A path from its own variable if set, otherwise inside the data folder."""
+    return lambda: Path(os.environ.get(env_name) or data_dir().joinpath(*parts))
+
+
 def _list(name, default):
     raw = os.environ.get(name)
     if not raw:
@@ -17,7 +28,7 @@ def _list(name, default):
 @dataclass
 class Settings:
     db_path: Path = field(
-        default_factory=lambda: Path(os.environ.get("OMNI_DB_PATH", BACKEND_DIR / "data" / "omnifront.db"))
+        default_factory=_path("OMNI_DB_PATH", "omnifront.db")
     )
     # Origins allowed to call the API from a browser (the Vite dev server by default).
     allowed_origins: list = field(
@@ -37,22 +48,27 @@ class Settings:
     )
     # Paper index built by the IEEE RAG pipeline (not committed; copied in at install time).
     rag_index_path: Path = field(
-        default_factory=lambda: Path(os.environ.get("OMNI_RAG_INDEX", BACKEND_DIR / "data" / "rag_index.sqlite"))
+        default_factory=_path("OMNI_RAG_INDEX", "rag_index.sqlite")
     )
     # Uploaded files and each user's own search index of them.
     uploads_dir: Path = field(
-        default_factory=lambda: Path(os.environ.get("OMNI_UPLOADS_DIR", BACKEND_DIR / "data" / "uploads"))
+        default_factory=_path("OMNI_UPLOADS_DIR", "uploads")
     )
     user_index_dir: Path = field(
-        default_factory=lambda: Path(os.environ.get("OMNI_USER_INDEX_DIR", BACKEND_DIR / "data" / "user_indexes"))
+        default_factory=_path("OMNI_USER_INDEX_DIR", "user_indexes")
     )
     max_upload_mb: int = int(os.environ.get("OMNI_MAX_UPLOAD_MB", "25"))
     # Offline voice dictation: Whisper model name and where it is stored.
     whisper_model: str = os.environ.get("OMNI_WHISPER_MODEL", "base.en")
     whisper_dir: Path = field(
-        default_factory=lambda: Path(os.environ.get("OMNI_WHISPER_DIR", BACKEND_DIR / "data" / "whisper"))
+        default_factory=_path("OMNI_WHISPER_DIR", "whisper")
     )
     max_audio_mb: int = 10
+    # Built screens (`npm run build` output). When set, the backend serves them itself, so the
+    # installed app needs no separate web server. Unset in development (Vite serves them).
+    frontend_dir: Path | None = field(
+        default_factory=lambda: Path(os.environ["OMNI_FRONTEND_DIR"]) if os.environ.get("OMNI_FRONTEND_DIR") else None
+    )
     # Run indexing in the request instead of a background thread (tests).
     index_inline: bool = False
     # Failed logins allowed per email + client within the window before 429.

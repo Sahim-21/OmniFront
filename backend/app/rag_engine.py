@@ -78,7 +78,7 @@ class RagEngine:
         the best passages from the papers and from the user's documents compete on score.
         """
         if not self.settings.rag_index_path.is_file():
-            raise RagUnavailable("The paper index is missing. Reinstall OmniFront or rebuild the index.")
+            raise RagUnavailable("The paper index is missing. Reinstall OmniRAG or rebuild the index.")
         embedder = self.get_embedder()
         own = user_index_path(self.settings, user_id) if user_id is not None else None
         try:

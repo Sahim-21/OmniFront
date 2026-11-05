@@ -290,7 +290,7 @@ def test_ollama_down(env):
 
 
 def test_retrieval_unavailable_releases_the_lock(env):
-    env["rag"].error = RagUnavailable("The paper index is missing. Reinstall OmniFront or rebuild the index.")
+    env["rag"].error = RagUnavailable("The paper index is missing. Reinstall OmniRAG or rebuild the index.")
     r = env["client"].post("/chat", json=SEND)
     assert r.status_code == 503 and "paper index is missing" in r.json()["error"]
     env["rag"].error = None

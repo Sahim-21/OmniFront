@@ -4,6 +4,9 @@ Read this first. It carries the project's context between PCs and sessions.
 
 ## What this is
 
+**Name:** customers see **OmniRAG** (screens, messages, installer, folder and exe names). OmniFront
+is only the internal/repo name; code identifiers, `OMNI_*` settings and storage keys keep it.
+
 An offline RAG assistant sold to clients for a one-time payment. Everything runs on the
 **client's own PC**: React frontend + local FastAPI backend + Ollama. The client picks a model
 tier (low / medium / high) and the app recommends one from their hardware. First corpus: 73
@@ -52,7 +55,8 @@ Done (3 Nov 2026):
 Still to do for Phase 6 (needs hardware): voice with a real microphone; timing on an 8 GB laptop
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
-**Phase 7, installer: next.** Decided: **Tauri** desktop shell. Planned: self-contained app
+**Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
+7.1 (self-contained app) done. Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in AppData), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
@@ -78,7 +82,10 @@ Open owner decisions (details in `docs/decision.md`):
   only imports made package-relative. Settings: top 6, max 3 per paper, hybrid search, abstracts,
   temperature 0, num_ctx 8192, seed 42.
 - `backend/data/` (gitignored): `omnifront.db`, `rag_index.sqlite` (copy from
-  `ieee_project/data/rag/index/`), `uploads/`, `user_indexes/`, `whisper/`.
+  `ieee_project/data/rag/index/`), `uploads/`, `user_indexes/`, `whisper/`. `OMNI_DATA_DIR`
+  moves all of it (the installed app will use `C:\ProgramData\OmniRAG`); each path also has
+  its own `OMNI_*` variable. `backend/app/frontend.py` serves `dist/` when `OMNI_FRONTEND_DIR`
+  is set (API routes always win).
 
 ## Commands (Windows)
 
@@ -88,9 +95,12 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 93 tests
+backend/.venv/Scripts/python -m pytest backend   # 99 tests
 npm test                                          # 17 tests
 npm run lint && npm run build
+
+# Run like the installed app: backend serves dist/, all data in one folder (Phase 7.1)
+OMNI_DATA_DIR=E:/some/folder OMNI_FRONTEND_DIR=dist backend/.venv/Scripts/python backend/run.py --port 8123
 
 # Eval (needs Ollama + the model; ~5-20 min per model)
 backend/.venv/Scripts/python backend/eval/run_eval.py ministral-3:3b qwen2.5:7b-instruct

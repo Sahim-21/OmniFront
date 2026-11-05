@@ -30,7 +30,7 @@ Do this once, in a new folder, to prove the README/CLAUDE.md steps work from not
 - [ ] Copy `rag_index.sqlite` into `backend/data/`.
 - [ ] Start backend and app. **Expect:** the login page opens at http://localhost:5173.
 - [ ] Start the backend **without** `rag_index.sqlite`, sign in and ask a question.
-      **Expect:** "The paper index is missing. Reinstall OmniFront or rebuild the index."
+      **Expect:** "The paper index is missing. Reinstall OmniRAG or rebuild the index."
       (then put the file back).
 
 Notes:
@@ -179,7 +179,7 @@ Notes:
 
 **Backend stopped**
 - [ ] Stop the backend (Ctrl+C in its window). Click around and ask a question.
-      **Expect:** "Can't reach the OmniFront backend. Make sure it is running and try again."
+      **Expect:** "Can't reach the OmniRAG backend. Make sure it is running and try again."
       No blank screen.
 - [ ] Start the backend again. **Expect:** the app works again after a moment or a refresh;
       you're still logged in.

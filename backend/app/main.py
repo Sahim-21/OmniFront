@@ -11,6 +11,7 @@ from .config import Settings
 from .db import connect, init_db
 from .device import probe
 from .errors import install_error_handlers
+from .frontend import mount_frontend
 from .indexer import Indexer
 from .ollama import OllamaClient
 from .rag_engine import RagEngine
@@ -45,7 +46,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     init_db(settings.db_path)
     _fail_interrupted_answers(settings.db_path)
 
-    app = FastAPI(title="OmniFront backend", version="0.4.0")
+    app = FastAPI(title="OmniRAG backend", version="0.4.0")
     app.state.settings = settings
     app.state.login_limiter = auth.LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
     app.state.ollama = ollama or OllamaClient(settings.ollama_host)
@@ -78,4 +79,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(documents.router)
     app.include_router(models.router)
     app.include_router(speech.router)
+    # Last, so every API route above takes priority over the screens' catch-all.
+    if settings.frontend_dir:
+        mount_frontend(app, settings.frontend_dir)
     return app
