@@ -1,6 +1,8 @@
 # OmniFront: notes for Claude
 
 Read this first. It carries the project's context between PCs and sessions.
+On a new PC also read `docs/HANDOVER.md` (setup, build, what isn't in git); the licence portal
+is briefed in `docs/licence_portal_brief.md`.
 
 ## What this is
 
@@ -56,7 +58,8 @@ Still to do for Phase 6 (needs hardware): voice with a real microphone; timing o
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
 **Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
-7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5a (packaged backend exe) done; next 7.5b-c (bundled Ollama, Tauri). Decided: **Tauri** desktop shell. Planned: self-contained app
+7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5 (packaged backend, bundled Ollama, Tauri app, NSIS installer) done;
+next 7.6 (code signing, notices, ProgramData permissions, uninstaller). Licence portal not started. Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
@@ -97,7 +100,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 OMNI_DEV_SKIP_LICENCE=1 backend/.venv/Scripts/python backend/run.py   # backend on 127.0.0.1:8000, no licence needed (source only)
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 142 tests
+backend/.venv/Scripts/python -m pytest backend   # 147 tests
 npm test                                          # 17 tests
 npm run lint && npm run build
 
@@ -106,7 +109,8 @@ OMNI_DATA_DIR=E:/some/folder OMNI_FRONTEND_DIR=dist backend/.venv/Scripts/python
 
 # Packaged backend (Phase 7.5): build output on E: because D: is nearly full
 backend/.venv/Scripts/python -m pip install -r backend/requirements-build.txt
-backend/.venv/Scripts/python backend/packaging/build_backend.py --channel test --domains E:/OmniFront-71-data/domains --out E:/OmniRAG-build
+backend/.venv/Scripts/python backend/packaging/build_backend.py --channel test --domains domain-packs --out E:/OmniRAG-build
+backend/.venv/Scripts/python desktop/build_desktop.py --out E:/OmniRAG-build   # installer (needs Rust + VS Build Tools, Ollama unzipped in <out>/ollama)
 
 # Licence testing: dev portal on :9100 (sample keys: `dev_portal.py list`; private dev key and
 # licence/activation records live outside the repo in D:\Sahim\omnirag-dev-keys)

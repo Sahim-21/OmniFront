@@ -1,0 +1,299 @@
+{
+  "name": "ieee_v1",
+  "description": "Saniya's 20-question check set (v1). Facts are case-insensitive regexes that a correct answer must contain. N1-N3 are unanswerable from the papers (checked by text search); the correct response is to decline.",
+  "questions": [
+    {
+      "id": "Q1",
+      "level": "easy",
+      "question": "Which deep learning model is used to predict future wild animal intrusions in rural and farmland ecosystems?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems"
+      ],
+      "facts": [
+        "LSTM|Long Short-Term Memory"
+      ]
+    },
+    {
+      "id": "Q2",
+      "level": "easy",
+      "question": "What precision and frame rate does the wild animal detection system report?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems"
+      ],
+      "facts": [
+        "98\\.4\\s*%",
+        "30\\s*(?:FPS|frames per second)"
+      ]
+    },
+    {
+      "id": "Q3",
+      "level": "easy",
+      "question": "Which base classifiers and meta-classifier are used in the ensemble for diagnosing infectious pulmonary diseases from chest X-rays?",
+      "expected_papers": [
+        "a_fusion_based_ensemble_approach_for_early_diagnosis_of_infectious_pulmonary_diseases_using_chest_x_rays"
+      ],
+      "facts": [
+        "SVM|Support Vector",
+        "XGBoost",
+        "Random Forest|\\bRF\\b"
+      ]
+    },
+    {
+      "id": "Q4",
+      "level": "easy",
+      "question": "What accuracy did the chest X-ray ensemble achieve in its binary classification task?",
+      "expected_papers": [
+        "a_fusion_based_ensemble_approach_for_early_diagnosis_of_infectious_pulmonary_diseases_using_chest_x_rays"
+      ],
+      "facts": [
+        "98\\.15\\s*%"
+      ]
+    },
+    {
+      "id": "Q5",
+      "level": "easy",
+      "question": "In the study on user behavior prediction in the Social Internet of Things, which performed better: Random Forest, XGBoost, or Gradient Boosting? What was its average accuracy?",
+      "expected_papers": [
+        "a_relationship_xgboost_model_for_user_behavior_pattern_recognition_in_social_internet_of_things"
+      ],
+      "facts": [
+        "XGBoost",
+        "82\\.33\\s*%"
+      ]
+    },
+    {
+      "id": "Q6",
+      "level": "medium",
+      "question": "How does the proposed ZKPass system support passwordless authentication while protecting user identity information?",
+      "expected_papers": [
+        "zkpass_making_authentication_invisible_a_zeroknowledge_proof_approach"
+      ],
+      "facts": [
+        "zk-?SNARK|zero[- ]knowledge",
+        "smart contract",
+        "hash",
+        "recovery"
+      ]
+    },
+    {
+      "id": "Q7",
+      "level": "medium",
+      "question": "How does the Visionary Code platform help blind and visually impaired students learn programming, and how does its reported performance differ between Python and HTML error detection?",
+      "expected_papers": [
+        "visionary_code_an_ai_driven_platform_for_blind_and_visually_impaired_programmers"
+      ],
+      "facts": [
+        "BERT",
+        "\\b92\\s*%",
+        "\\b90\\s*%",
+        "\\b82\\s*%",
+        "\\b80\\s*%"
+      ]
+    },
+    {
+      "id": "Q8",
+      "level": "medium",
+      "question": "What are the reported accuracy results of the three computational approaches evaluated for movie-review sentiment analysis, and what trade-off do the findings illustrate?",
+      "expected_papers": [
+        "unveiling_sentiments_in_movie_reviews_a_comparative_study_of_computational_approaches_for_sentiment_analysis"
+      ],
+      "facts": [
+        "\\b88\\s*%",
+        "\\b87\\s*%",
+        "\\b52\\s*%",
+        "interpretab|explainab|Bayesian"
+      ]
+    },
+    {
+      "id": "Q9",
+      "level": "medium",
+      "question": "Why does the neurodegenerative disease diagnosis framework combine 3D CNNs with Transformer encoders?",
+      "expected_papers": [
+        "a_novel_deep_learning_based_framework_for_early_diagnosis_of_neurodegenerative_diseases"
+      ],
+      "facts": [
+        "3D[- ]?CNN",
+        "long[- ]range",
+        "spatial"
+      ]
+    },
+    {
+      "id": "Q10",
+      "level": "medium",
+      "question": "How does the wild animal intrusion prevention system respond after identifying a potentially harmful animal?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems"
+      ],
+      "facts": [
+        "SMS",
+        "sound|buzzer|siren|light"
+      ]
+    },
+    {
+      "id": "Q11",
+      "level": "medium",
+      "question": "What are the reported spatial resolution, frame rate, and charge-measurement dynamic range of the CMOS pixel sensor designed for cosmic ray nuclei?",
+      "expected_papers": [
+        "a_cmos_pixel_sensor_for_precise_track_and_charge_measurement_of_cosmic_ray_nuclei"
+      ],
+      "facts": [
+        "15\\s*[μµu]m",
+        "52\\s*kHz",
+        "23,?\\s?000",
+        "\\b25\\s*electron"
+      ]
+    },
+    {
+      "id": "Q12",
+      "level": "medium",
+      "question": "What RMSE value does the wild animal intrusion prediction model report, and which algorithm produces that result?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems"
+      ],
+      "facts": [
+        "0\\.16",
+        "LSTM|Long Short-Term Memory"
+      ]
+    },
+    {
+      "id": "Q13",
+      "level": "medium",
+      "question": "Which dataset is used in the movie-review sentiment analysis study, and which approach achieves the highest reported accuracy?",
+      "expected_papers": [
+        "unveiling_sentiments_in_movie_reviews_a_comparative_study_of_computational_approaches_for_sentiment_analysis"
+      ],
+      "facts": [
+        "IMDb",
+        "\\b88\\s*%",
+        "deep learning|CNN|LSTM|neural network"
+      ]
+    },
+    {
+      "id": "Q14",
+      "level": "medium",
+      "question": "What model does the femtocell network traffic prediction paper propose, and what types of patterns is it designed to capture?",
+      "expected_papers": [
+        "temporal_fusion_transformer_based_framework_for_predicting_network_traffic_in_femto_cell_infrastructure"
+      ],
+      "facts": [
+        "Temporal Fusion Transformer|\\bTFT\\b",
+        "short",
+        "long",
+        "surge|anomal|degradation"
+      ]
+    },
+    {
+      "id": "Q15",
+      "level": "medium",
+      "question": "Which two feature-extraction techniques are used for chest X-ray analysis in the infectious pulmonary disease study?",
+      "expected_papers": [
+        "a_fusion_based_ensemble_approach_for_early_diagnosis_of_infectious_pulmonary_diseases_using_chest_x_rays"
+      ],
+      "facts": [
+        "HOG|Histogram of Oriented Gradients",
+        "ORB|Oriented FAST"
+      ]
+    },
+    {
+      "id": "Q16",
+      "level": "hard",
+      "question": "Compare the approaches used to predict wild animal intrusions and femtocell network traffic. Which model is used in each paper, and what is the primary prediction target?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems",
+        "temporal_fusion_transformer_based_framework_for_predicting_network_traffic_in_femto_cell_infrastructure"
+      ],
+      "facts": [
+        "LSTM|Long Short-Term Memory",
+        "Temporal Fusion Transformer|\\bTFT\\b",
+        "traffic"
+      ]
+    },
+    {
+      "id": "Q17",
+      "level": "hard",
+      "question": "Compare the reported accuracy of the chest X-ray ensemble's binary classification task with the Visionary Code platform's Python error detection. Which reports the higher accuracy, and by how many percentage points?",
+      "expected_papers": [
+        "a_fusion_based_ensemble_approach_for_early_diagnosis_of_infectious_pulmonary_diseases_using_chest_x_rays",
+        "visionary_code_an_ai_driven_platform_for_blind_and_visually_impaired_programmers"
+      ],
+      "facts": [
+        "98\\.15\\s*%",
+        "\\b92\\s*%",
+        "6\\.15"
+      ]
+    },
+    {
+      "id": "Q18",
+      "level": "hard",
+      "question": "In ZKPass, which information is stored on the blockchain, where is proof generation performed, and how is verification carried out?",
+      "expected_papers": [
+        "zkpass_making_authentication_invisible_a_zeroknowledge_proof_approach"
+      ],
+      "facts": [
+        "hash",
+        "local|on the (?:user'?s )?device|client",
+        "smart contract"
+      ]
+    },
+    {
+      "id": "Q19",
+      "level": "hard",
+      "question": "How does the neurodegenerative disease framework's division of work between CNNs and Transformers differ from the purpose of the Temporal Fusion Transformer in network traffic forecasting?",
+      "expected_papers": [
+        "a_novel_deep_learning_based_framework_for_early_diagnosis_of_neurodegenerative_diseases",
+        "temporal_fusion_transformer_based_framework_for_predicting_network_traffic_in_femto_cell_infrastructure"
+      ],
+      "facts": [
+        "CNN",
+        "long[- ]range",
+        "Temporal Fusion Transformer|\\bTFT\\b",
+        "time[- ]series|multivariate|temporal"
+      ]
+    },
+    {
+      "id": "Q20",
+      "level": "hard",
+      "question": "Compare the role of ensemble learning in the chest X-ray diagnosis paper with the role of XGBoost in the Social Internet of Things behavior prediction paper. What is the model configuration or comparative result in each case?",
+      "expected_papers": [
+        "a_fusion_based_ensemble_approach_for_early_diagnosis_of_infectious_pulmonary_diseases_using_chest_x_rays",
+        "a_relationship_xgboost_model_for_user_behavior_pattern_recognition_in_social_internet_of_things"
+      ],
+      "facts": [
+        "SVM|Support Vector",
+        "Random Forest|\\bRF\\b",
+        "98\\.15\\s*%",
+        "82\\.33\\s*%"
+      ]
+    },
+    {
+      "id": "N1",
+      "level": "unanswerable",
+      "question": "What BLEU score does the movie-review sentiment analysis study report?",
+      "expected_papers": [
+        "unveiling_sentiments_in_movie_reviews_a_comparative_study_of_computational_approaches_for_sentiment_analysis"
+      ],
+      "facts": [],
+      "expect_insufficient": true
+    },
+    {
+      "id": "N2",
+      "level": "unanswerable",
+      "question": "Which GPU was used to train the LSTM in the wild animal intrusion paper, and how long did training take?",
+      "expected_papers": [
+        "a_hybrid_ai_approach_for_predicting_and_preventing_wild_animal_movements_in_rural_and_farmland_ecosystems"
+      ],
+      "facts": [],
+      "expect_insufficient": true
+    },
+    {
+      "id": "N3",
+      "level": "unanswerable",
+      "question": "Which hospital's patient records were used to train the femtocell network traffic model?",
+      "expected_papers": [
+        "temporal_fusion_transformer_based_framework_for_predicting_network_traffic_in_femto_cell_infrastructure"
+      ],
+      "facts": [],
+      "expect_insufficient": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "ieee",
+  "name": "IEEE COSMIC 2025",
+  "version": 1,
+  "description": "Answers questions about the 73 IEEE COSMIC 2025 papers and your own documents, with citations.",
+  "index": "rag_index.sqlite",
+  "embed_model": "nomic-embed-text",
+  "suggestions": [
+    "Which classifiers does HeartGuard combine in its hard voting ensemble?",
+    "Which papers use YOLO, and what do they detect?"
+  ]
+}
