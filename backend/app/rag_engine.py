@@ -26,6 +26,18 @@ def user_index_path(settings, user_id) -> Path:
     return Path(settings.user_index_dir) / f"{int(user_id)}.sqlite"
 
 
+def _ends_with_refusal(answer) -> bool:
+    """True when the reply's last line gives the refusal code, e.g. "Answer: INSUFFICIENT_EVIDENCE."
+
+    The prompt asks for the code at the start, and rag_answer only checks there. Some small models
+    (Ministral 3 3B, Llama 3.2 3B) explain first and put the code last; without this the user sees
+    the raw code. Callers only use it for replies that cite nothing, so a cited partial answer that
+    happens to end with the code is still shown.
+    """
+    lines = [line for line in answer.splitlines() if line.strip()]
+    return bool(lines) and rag_answer.INSUFFICIENT in lines[-1].upper()
+
+
 def _has_documents(path: Path) -> bool:
     if not path.is_file():
         return False
@@ -111,7 +123,9 @@ class RagEngine:
     @staticmethod
     def check(answer, evidence):
         """Citation check. Returns (status, final_text, sources, warnings)."""
-        insufficient, _cited, sources, warnings = rag_answer.check_answer(answer, evidence)
+        insufficient, cited, sources, warnings = rag_answer.check_answer(answer, evidence)
+        if not insufficient and not cited and _ends_with_refusal(answer):
+            insufficient = True
         if insufficient:
             return "insufficient_evidence", rag_answer.INSUFFICIENT_MESSAGE, [], []
         titles = {e.id: e.title for e in evidence}

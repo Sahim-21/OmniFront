@@ -10,7 +10,7 @@ from app.models import OFFLINE, friendly_pull_error
 from app.ollama import OllamaError, OllamaUnavailable
 from app.rag_engine import RagEngine
 
-LOW, MEDIUM = "qwen2.5:3b-instruct", "qwen2.5:7b-instruct"
+LOW, MEDIUM = "ministral-3:3b", "qwen2.5:7b-instruct"
 EMBED = "nomic-embed-text:latest"
 
 
@@ -127,7 +127,7 @@ def test_lists_catalog_with_installed_state(env):
     ieee = state["models"][0]
     assert ieee["available"] is True and ieee["recommendedTier"] == "medium"
     low = version(state)
-    assert low["status"] == "installed" and low["progress"] == 100 and low["size"] == "1.9 GB"
+    assert low["status"] == "installed" and low["progress"] == 100 and low["size"] == "3 GB"
     assert version(state, tier="high")["fits"] is False
     coming = {m["id"]: m for m in state["models"]}
     assert coming["atlas"]["available"] is False and coming["atlas"]["versions"] == []
@@ -278,11 +278,16 @@ def test_delete_refused_while_downloading_or_answering(env):
     assert client.delete("/models/ieee/low").json()["error"] == "Cancel the download first."
     client.delete("/models/ieee/low/download")
 
-    ollama.installed.add(MEDIUM)
-    lock = env["app"].state.generation_lock
-    client.portal.call(lock.acquire)
+    ollama.installed.update({LOW, MEDIUM})
+    state = env["app"].state
+    client.portal.call(state.generation_lock.acquire)
+    state.generating_model = MEDIUM              # Medium is writing an answer
     try:
-        assert client.delete("/models/ieee/medium").status_code == 409
+        res = client.delete("/models/ieee/medium")
+        assert res.status_code == 409 and "writing an answer" in res.json()["error"]
+        assert client.delete("/models/ieee/low").status_code == 200    # a model not in use can go
+        assert LOW not in ollama.installed
     finally:
-        lock.release()
+        state.generating_model = None
+        state.generation_lock.release()
     assert client.delete("/models/ieee/medium").status_code == 200

@@ -39,7 +39,10 @@ CATALOG = (
         name="IEEE Model",
         description="Answers questions about the IEEE COSMIC 2025 papers and your own documents, with citations.",
         versions=(
-            Version("low", "qwen2.5:3b-instruct", 1.9, 8, 0, "Fast", "Basic"),
+            # Ministral 3 3B (Apache 2.0) replaced Qwen 2.5 3B, whose licence is non-commercial and which
+            # scored 2-7/20 on the eval (Ministral: 18/20, 3.3 GB in memory). Needs Ollama 0.13.1 or newer.
+            # See docs/decision.md.
+            Version("low", "ministral-3:3b", 3.0, 8, 0, "Fast", "Basic"),
             Version("medium", "qwen2.5:7b-instruct", 4.7, 16, 6, "Medium", "Good"),
             Version("high", "qwen2.5:14b-instruct", 9.0, 32, 12, "Slower", "Best"),
         ),

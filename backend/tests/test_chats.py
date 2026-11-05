@@ -11,7 +11,7 @@ from app.ollama import OllamaError, OllamaUnavailable
 from app.rag_engine import RagEngine, RagUnavailable
 from rag.rag_answer import INSUFFICIENT_MESSAGE, Evidence
 
-INSTALLED = "qwen2.5:3b-instruct"
+INSTALLED = "ministral-3:3b"
 SEND = {"message": "Which classifiers does HeartGuard combine?", "modelId": "ieee", "tier": "low"}
 
 
@@ -45,6 +45,7 @@ class FakeOllama:
         self.fail_after = None      # raise OllamaError after this many pieces
         self.down = False
         self.calls = []
+        self.closed = False         # the stream was closed (the real client then drops the connection)
 
     async def installed_models(self):
         if self.down:
@@ -53,10 +54,13 @@ class FakeOllama:
 
     async def stream_chat(self, model, messages, options):
         self.calls.append({"model": model, "messages": messages, "options": options})
-        for i, piece in enumerate(self.reply):
-            if self.fail_after is not None and i >= self.fail_after:
-                raise OllamaError("model crashed")
-            yield piece
+        try:
+            for i, piece in enumerate(self.reply):
+                if self.fail_after is not None and i >= self.fail_after:
+                    raise OllamaError("model crashed")
+                yield piece
+        finally:
+            self.closed = True
 
 
 @pytest.fixture
@@ -178,6 +182,85 @@ def test_model_says_insufficient(env):
     done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
     assert done["status"] == "insufficient_evidence"
     assert done["content"] == INSUFFICIENT_MESSAGE
+
+
+@pytest.mark.parametrize("reply", [
+    "The evidence does **not** mention a chest X-ray study.\n\n**INSUFFICIENT_EVIDENCE**",   # Ministral 3 3B
+    "The evidence does not say. Therefore, the answer is INSUFFICIENT_EVIDENCE.",          # Llama 3.2 3B
+    "Reasoning: nothing relevant.\n\nAnswer: INSUFFICIENT_EVIDENCE.",
+    "[INSUFFICIENT_EVIDENCE]",
+])
+def test_refusal_code_at_the_end_counts_as_insufficient(env, reply):
+    env["ollama"].reply = [reply]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "insufficient_evidence"
+    assert done["content"] == INSUFFICIENT_MESSAGE
+
+
+def test_cited_partial_answer_ending_with_the_code_is_kept(env):
+    # The model answered part of the question with a citation; only the rest is unsupported.
+    reply = "HeartGuard uses XGBoost [E1]. The evidence does not cover the second paper.\nINSUFFICIENT_EVIDENCE"
+    env["ollama"].reply = [reply]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "answered"
+    assert done["content"] == reply
+
+
+def test_code_mentioned_earlier_in_an_answer_is_not_a_refusal(env):
+    env["ollama"].reply = ["If nothing matched I would say INSUFFICIENT_EVIDENCE.\nBut it uses XGBoost."]
+    done = events(env["client"].post("/chat", json=SEND))[-1][1]["message"]
+    assert done["status"] == "answered_with_warnings"     # uncited, but still shown
+
+
+def browser_leaves_after(monkeypatch, checks):
+    """Pretend the browser disconnects once the server has asked `checks` times."""
+    from starlette.requests import Request
+    asked = {"n": 0}
+
+    async def is_disconnected(self):
+        asked["n"] += 1
+        return asked["n"] > checks
+
+    monkeypatch.setattr(Request, "is_disconnected", is_disconnected)
+
+
+def test_browser_leaving_mid_answer_stops_the_model_and_frees_the_next_question(env, monkeypatch):
+    browser_leaves_after(monkeypatch, 2)    # asked before starting and at the first piece; gone at the second
+    evs = events(env["client"].post("/chat", json=SEND))
+    assert [e for e, _ in evs] == ["meta", "token"]
+    assert env["ollama"].closed
+
+    chat_id = evs[0][1]["chatId"]
+    answer = env["client"].get(f"/chats/{chat_id}/messages").json()["messages"][-1]
+    assert answer["status"] == "failed" and answer["content"] == "HeartGuard combines "
+    assert answer["warnings"][0]["type"] == "stopped"
+
+    monkeypatch.undo()
+    assert events(env["client"].post("/chat", json=SEND))[-1][0] == "done"   # not "still being written"
+
+
+def test_browser_leaving_before_the_answer_starts_never_calls_the_model(env, monkeypatch):
+    browser_leaves_after(monkeypatch, 0)
+    evs = events(env["client"].post("/chat", json=SEND))
+    assert [e for e, _ in evs] == ["meta"]
+    assert env["ollama"].calls == []
+    answer = env["client"].get(f"/chats/{evs[0][1]['chatId']}/messages").json()["messages"][-1]
+    assert answer["status"] == "failed" and answer["content"] == ""
+
+
+def test_the_writing_model_is_remembered_until_the_answer_ends(env):
+    seen = []
+    original = env["ollama"].stream_chat
+
+    async def watching(model, messages, options):
+        seen.append(env["app"].state.generating_model)
+        async for piece in original(model, messages, options):
+            yield piece
+
+    env["ollama"].stream_chat = watching
+    events(env["client"].post("/chat", json=SEND))
+    assert seen == [INSTALLED]
+    assert env["app"].state.generating_model is None
 
 
 def test_no_evidence_skips_the_model(env):

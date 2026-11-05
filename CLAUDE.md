@@ -27,23 +27,45 @@ left in the frontend.
 | 4 Real models: hardware check, Ollama downloads | 2de1719 |
 | Voice dictation (local Whisper) | 9eaa7b2 |
 
-**Next: Phase 6, testing**, on a PC with 16 GB RAM (the original dev laptop has only 4 GB and
-can't judge answer quality). Plan:
-1. Set up the 16 GB PC: clone `main`, copy `rag_index.sqlite` and `questions_v1.json` (both live
-   in `ieee_project`, not this repo), install, download the medium model.
-2. Rerun the 20-question eval (`ieee_project/eval/questions_v1.json`; original setup scored
-   17/20) on each tier, starting with medium.
-3. Write a plain hands-on checklist: install, sign up, upload, ask, download/cancel a model,
-   real microphone, internet off, backend/Ollama down, 401 mid-session.
-4. Then Phase 7: installer (Tauri/Electron + PyInstaller), offline licence key, bundled models.
+**Phase 6, testing: in progress.** Test PC: Windows 11, 63 GB RAM, CPU only (AMD Radeon
+integrated graphics), Python 3.14, Node 26, Ollama 0.40. Data files are in place:
+`backend/data/rag_index.sqlite` and `D:\Sahim\ieee_project\eval\questions_v1.json`.
 
-Open owner decisions:
-- Low tier: Qwen2.5 3B's licence is believed to bar commercial use (7B/14B are Apache 2.0).
-  Verify; a replacement such as Phi-4-mini (MIT) may be needed before Phase 6 tests low.
-- Official minimum RAM: 8 GB or 16 GB.
+Done (3 Nov 2026):
+1. Test PC set up; all Ollama models downloaded; Whisper model pre-downloaded.
+2. Eval of every tier plus low-tier candidates. Results: `docs/model_evaluation_2026-11-03.pdf`;
+   decisions: `docs/decision.md`. Scores (20 questions, open mode): Qwen 14B 18/20 (50 s/answer),
+   Qwen 7B 16/20 (23 s), **Ministral 3 3B 18/20 (18 s, 3.3 GB), now the low tier**, Phi-4-mini
+   17/20 (15 s, 3.7 GB, the tested fallback), Qwen 3B 2-7/20 (dropped: non-commercial licence,
+   citation-only answers). 3-bit and compressed-memory builds were tried and rejected.
+3. The colleagues' original "17/20" was "selected" mode (papers pre-picked). Their open-mode score
+   was 16/20, which the app reproduces exactly; compare future runs with 16/20. Code, index and
+   questions are identical to `ieee_project`.
+
+4. Hands-on checklist run 5 Nov 2026 on a fresh clone at `E:\OmniFront-fresh` (D: has only
+   ~2 GB free): 8 of 10 sections pass; results in `docs/phase6_results.md`. Fixed during testing:
+   Stop button, scrolling during an answer, backend generating on after the browser left
+   (Starlette 1.10/Uvicorn 0.54 don't signal disconnects; `chats.py` now polls
+   `request.is_disconnected()`), only the model that is writing is protected from delete; copy
+   buttons added.
+
+Still to do for Phase 6 (needs hardware): voice with a real microphone; timing on an 8 GB laptop
+(settles the minimum RAM). Both can be done with the Phase 7 installer.
+
+**Phase 7, installer: next.** Decided: **Tauri** desktop shell. Planned: self-contained app
+(backend serves the built frontend, data in AppData), bundled Ollama 0.13.1+ on a private port,
+PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
+more can be added later), signed licence keys managed from a separate licence portal (seat
+limits per licence), code-signed installer. Code signing is required: Smart App Control blocks
+unsigned native code.
+
+Open owner decisions (details in `docs/decision.md`):
+- Official minimum RAM: 8 GB or 16 GB (OmniFront uses ~4.2-4.6 GB on the low tier).
+- Medium tier: Ministral 3 3B (low) now outscores Qwen 7B (medium).
 - One user per PC or several (active model is currently one setting per PC).
 - Windows only or macOS too; what the one-time payment includes.
-- Is the colleague's fine-tuned GGUF ready for a premium tier?
+- Fine-tuned model: the colleagues only prepared training data (no trained model or GGUF exists).
+- The colleagues' demo had "General Assistant" and "Math Tutor" modes; not in OmniFront.
 
 ## Layout
 
@@ -66,19 +88,35 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 84 tests
-npm test                                          # 13 tests
+backend/.venv/Scripts/python -m pytest backend   # 93 tests
+npm test                                          # 17 tests
 npm run lint && npm run build
+
+# Eval (needs Ollama + the model; ~5-20 min per model)
+backend/.venv/Scripts/python backend/eval/run_eval.py ministral-3:3b qwen2.5:7b-instruct
+backend/.venv/Scripts/python backend/eval/live_dashboard.py <run_eval console log>  # http://127.0.0.1:8765
+backend/.venv/Scripts/python backend/eval/make_report.py   # PDF report via Edge
 ```
 
-Ollama models: `qwen2.5:3b-instruct`, `qwen2.5:7b-instruct`, `qwen2.5:14b-instruct`,
-`nomic-embed-text` (must match the index: 768 dims). The app downloads them from the Models screen.
+Ollama models: `ministral-3:3b` (low, needs Ollama 0.13.1+), `qwen2.5:7b-instruct` (medium),
+`qwen2.5:14b-instruct` (high), `nomic-embed-text` (must match the index: 768 dims). The app
+downloads them from the Models screen. Catalog names must match Ollama's tag exactly (a bare
+name like `phi4-mini` is listed as `phi4-mini:latest`).
 
 ## Conventions and gotchas
 
 - Every backend error is `{"error": "<user-safe message>"}`; the frontend toasts it.
 - Backend binds to 127.0.0.1 only, with TrustedHost + CORS. Keep it local-only.
-- Licences must allow commercial sale: pypdf (not PyMuPDF/AGPL), faster-whisper (MIT).
+- Licences must allow commercial sale: pypdf (not PyMuPDF/AGPL), faster-whisper (MIT),
+  models too (Qwen 2.5 3B is non-commercial; check `ollama show <model> --license`).
+- Windows Smart App Control blocks unsigned native code (it blocked `ctranslate2`'s DLL on the
+  test PC until it was turned off): "An Application Control policy has blocked this file".
+  Customers' PCs will do the same, hence code signing in Phase 7.
+- Streaming answers: the server isn't told when the browser leaves, so `chats.py` checks
+  `request.is_disconnected()` itself. Keep that check if the chat stream is changed.
+- Small models drift from the answer format. `rag_answer` (copied, unchanged) only treats a reply
+  as a refusal when it *starts* with `INSUFFICIENT_EVIDENCE`; `RagEngine.check` also accepts an
+  uncited reply whose last line gives the code. Read eval answers, not just scores.
 - `av` is pinned to 15.1: av 16+ breaks faster-whisper 1.2.1's audio decoding.
 - Never fire toasts inside React state updaters (strict mode runs them twice); use refs.
 - On low-RAM PCs, unload Ollama models before `npm run build`:

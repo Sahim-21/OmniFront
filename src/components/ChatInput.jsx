@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Paperclip, Mic, Send, Loader2 } from 'lucide-react'
+import { Paperclip, Mic, Send, Loader2, Square } from 'lucide-react'
 import SpeechSettings from './SpeechSettings.jsx'
 import { ACCEPTED_TYPES } from '../api/documents.js'
 
@@ -11,6 +11,7 @@ function ChatInput({
   hasActiveModel,
   onInputChange,
   onSend,
+  onStop,
   onMicClick,
   onFileAttach,
   speech
@@ -85,16 +86,28 @@ function ChatInput({
           className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[var(--text)] placeholder-[var(--text-subtle)] text-xs py-1.5 disabled:cursor-not-allowed focus:ring-2 focus:ring-[var(--accent-ring-20)] focus:outline-none"
         />
 
-        {/* Send Button */}
-        <button
-          type="submit"
-          disabled={!hasActiveModel || !input.trim() || isLoading}
-          className="tap-target p-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:bg-[var(--accent-soft)] disabled:text-[var(--text-disabled)] text-[var(--text)] rounded-full transition-all duration-300 hover:shadow-[0_0_15px_var(--accent-glow-15)] hover:scale-103 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-          title="Send query"
-          aria-label="Send query"
-        >
-          <Send className="w-4.5 h-4.5" />
-        </button>
+        {/* Send, or Stop while an answer is being written */}
+        {isLoading ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="tap-target p-2.5 bg-[var(--danger-soft)] hover:bg-[var(--danger)] text-[var(--danger)] hover:text-[var(--text)] border border-[var(--danger)] rounded-full transition-all duration-300 active:scale-95 cursor-pointer"
+            title="Stop the answer"
+            aria-label="Stop the answer"
+          >
+            <Square className="w-4.5 h-4.5" fill="currentColor" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!hasActiveModel || !input.trim()}
+            className="tap-target p-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:bg-[var(--accent-soft)] disabled:text-[var(--text-disabled)] text-[var(--text)] rounded-full transition-all duration-300 hover:shadow-[0_0_15px_var(--accent-glow-15)] hover:scale-103 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
+            title="Send query"
+            aria-label="Send query"
+          >
+            <Send className="w-4.5 h-4.5" />
+          </button>
+        )}
       </form>
     </>
   )
