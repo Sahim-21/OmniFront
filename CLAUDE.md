@@ -56,7 +56,7 @@ Still to do for Phase 6 (needs hardware): voice with a real microphone; timing o
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
 **Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
-7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) and 7.4 (licence check) done; next 7.5 (packaging). Decided: **Tauri** desktop shell. Planned: self-contained app
+7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5a (packaged backend exe) done; next 7.5b-c (bundled Ollama, Tauri). Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
@@ -103,6 +103,10 @@ npm run lint && npm run build
 
 # Run like the installed app: backend serves dist/, all data in one folder (Phase 7.1)
 OMNI_DATA_DIR=E:/some/folder OMNI_FRONTEND_DIR=dist backend/.venv/Scripts/python backend/run.py --port 8123
+
+# Packaged backend (Phase 7.5): build output on E: because D: is nearly full
+backend/.venv/Scripts/python -m pip install -r backend/requirements-build.txt
+backend/.venv/Scripts/python backend/packaging/build_backend.py --channel test --domains E:/OmniFront-71-data/domains --out E:/OmniRAG-build
 
 # Licence testing: dev portal on :9100 (sample keys: `dev_portal.py list`; private dev key and
 # licence/activation records live outside the repo in D:\Sahim\omnirag-dev-keys)

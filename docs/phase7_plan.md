@@ -31,6 +31,13 @@ half in `D:\Sahim\omnirag-dev-keys`) and `OMNI_DEV_SKIP_LICENCE` work only when 
 source. `backend/tools/dev_portal.py` implements the activation API (seat limits, revocation,
 re-issue for the same PC) as the reference for the real portal. Tested by the owner offline on
 port 8125; seat limits and refusals checked live.
+**Step 7.5a done:** packaged backend. `backend/omnirag_backend.py` (entry point; windowed exe logs
+to `<data>/logs/backend.log`), `backend/packaging/omnirag-backend.spec` (collects faster-whisper,
+ctranslate2, onnxruntime, av, tokenizers), `build_backend.py` (screens + PyInstaller + `frontend/`
+and `domains/` next to the exe). Packaged defaults: data in `C:\ProgramData\OmniRAG`, screens and
+shipped packs next to the exe. Trusted licence keys are chosen per build: test builds add the dev
+key; release builds need `PRODUCTION_KEYS` and refuse to build without it. The exe was tested on its
+own (no Python): setup, answers, PDF indexing and voice transcription all work. 287 MB + packs.
 
 ---
 

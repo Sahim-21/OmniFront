@@ -8,10 +8,29 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
+def install_dir() -> Path | None:
+    """The packaged app's own folder (PyInstaller sets sys.frozen); None when running from source."""
+    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else None
+
+
 def data_dir() -> Path:
-    """Folder for everything the app writes. The installed app points this at ProgramData
-    (one folder shared by every user of the PC); development keeps backend/data."""
-    return Path(os.environ.get("OMNI_DATA_DIR") or BACKEND_DIR / "data")
+    """Folder for everything the app writes. The packaged app uses ProgramData (one folder shared
+    by every user of the PC); development keeps backend/data."""
+    if os.environ.get("OMNI_DATA_DIR"):
+        return Path(os.environ["OMNI_DATA_DIR"])
+    if install_dir():
+        return Path(os.environ.get("PROGRAMDATA") or "C:/ProgramData") / "OmniRAG"
+    return BACKEND_DIR / "data"
+
+
+def _beside_app(env_name, folder):
+    """A folder from its variable, else (packaged app only) the one next to the exe if it exists."""
+    def pick():
+        if os.environ.get(env_name):
+            return Path(os.environ[env_name])
+        here = install_dir()
+        return here / folder if here and (here / folder).is_dir() else None
+    return pick
 
 
 def _path(env_name, *parts):
@@ -54,9 +73,7 @@ class Settings:
     # Domain packs (see domains.py): downloaded ones in the data folder, plus any shipped with the
     # installer (read-only, in the install folder). The paper index above is the IEEE fallback.
     domains_dir: Path = field(default_factory=_path("OMNI_DOMAINS_DIR", "domains"))
-    bundled_domains_dir: Path | None = field(
-        default_factory=lambda: Path(os.environ["OMNI_BUNDLED_DOMAINS_DIR"]) if os.environ.get("OMNI_BUNDLED_DOMAINS_DIR") else None
-    )
+    bundled_domains_dir: Path | None = field(default_factory=_beside_app("OMNI_BUNDLED_DOMAINS_DIR", "domains"))
     # Uploaded files and each user's own search index of them.
     uploads_dir: Path = field(
         default_factory=_path("OMNI_UPLOADS_DIR", "uploads")
@@ -81,9 +98,7 @@ class Settings:
     )
     # Built screens (`npm run build` output). When set, the backend serves them itself, so the
     # installed app needs no separate web server. Unset in development (Vite serves them).
-    frontend_dir: Path | None = field(
-        default_factory=lambda: Path(os.environ["OMNI_FRONTEND_DIR"]) if os.environ.get("OMNI_FRONTEND_DIR") else None
-    )
+    frontend_dir: Path | None = field(default_factory=_beside_app("OMNI_FRONTEND_DIR", "frontend"))
     # Run indexing in the request instead of a background thread (tests).
     index_inline: bool = False
     # Failed logins allowed per email + client within the window before 429.

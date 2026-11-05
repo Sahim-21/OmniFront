@@ -71,9 +71,20 @@ def running_from_source():
 
 def trusted_keys():
     keys = dict(PRODUCTION_KEYS)
+    keys.update(_build_keys())
     if running_from_source():
         keys.update(DEV_KEYS)
     return keys
+
+
+def _build_keys():
+    """Extra public keys chosen when the app was packaged (backend/packaging/build_backend.py writes
+    app/_build_keys.py: the dev key for test builds, nothing for release builds). Never committed."""
+    try:
+        from . import _build_keys
+    except ImportError:
+        return {}
+    return dict(getattr(_build_keys, "TRUSTED", {}))
 
 
 # ---- this PC ---------------------------------------------------------------------------------

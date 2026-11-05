@@ -32,3 +32,6 @@ __pycache__/
 # Local environment
 .env
 
+
+# Written by backend/packaging/build_backend.py for each build; never committed
+backend/app/_build_keys.py
