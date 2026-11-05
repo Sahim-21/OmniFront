@@ -137,6 +137,15 @@ class ChatSend(BaseModel):
     tier: str
 
 
+def _release(state, lock):
+    state.generating_model = None
+    lock.release()
+
+
+class _ClientGone(Exception):
+    """The browser stopped listening (Stop button, New chat, closed tab)."""
+
+
 def _sse(event, data):
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -171,6 +180,7 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
     if lock.locked():
         raise ApiError(409, "Another answer is still being written. Please wait for it to finish.")
     await lock.acquire()
+    state.generating_model = model
     try:
         db = connect(state.settings.db_path)
         try:
@@ -203,13 +213,13 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
         finally:
             db.close()
     except InvalidQuestion as exc:
-        lock.release()
+        _release(state, lock)
         raise ApiError(400, str(exc))
     except RagUnavailable as exc:
-        lock.release()
+        _release(state, lock)
         raise ApiError(503, str(exc))
     except BaseException:
-        lock.release()
+        _release(state, lock)
         raise
 
     async def stream():
@@ -221,12 +231,28 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
             if not evidence:
                 status, final_text = "insufficient_evidence", INSUFFICIENT_MESSAGE
             else:
-                async for piece in state.ollama.stream_chat(model, state.rag.messages(question, evidence), LLM_OPTIONS):
-                    parts.append(piece)
-                    yield _sse("token", {"text": piece})
+                if await request.is_disconnected():
+                    raise _ClientGone()
+                pieces = state.ollama.stream_chat(model, state.rag.messages(question, evidence), LLM_OPTIONS)
+                try:
+                    async for piece in pieces:
+                        # The server doesn't tell a streaming response that the browser left (Stop,
+                        # New chat, closed tab), so ask after every piece; otherwise the model keeps
+                        # writing unseen and the next question is refused until it finishes.
+                        if await request.is_disconnected():
+                            raise _ClientGone()
+                        parts.append(piece)
+                        yield _sse("token", {"text": piece})
+                finally:
+                    # Closing the stream closes the connection to Ollama, which stops generating.
+                    aclose = getattr(pieces, "aclose", None)
+                    if aclose:
+                        await aclose()
                 status, final_text, sources, warnings = state.rag.check("".join(parts), evidence)
             saved = _finish(state, ai_msg_id, final_text, status, sources, warnings)
             yield _sse("done", {"message": saved})
+        except _ClientGone:
+            _finish(state, ai_msg_id, "".join(parts), "failed", [], [{"type": "stopped", "detail": "the reply was stopped"}])
         except (OllamaError, RagUnavailable) as exc:
             message = OLLAMA_DOWN if isinstance(exc, OllamaUnavailable) else "The model stopped before finishing the answer. Please try again."
             saved = _finish(state, ai_msg_id, "".join(parts), "failed", [], [{"type": "generation_failed", "detail": str(exc)[:300]}])
@@ -236,7 +262,7 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
             _finish(state, ai_msg_id, "".join(parts), "failed", [], [{"type": "stopped", "detail": "the reply was interrupted"}])
             raise
         finally:
-            lock.release()
+            _release(state, lock)
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

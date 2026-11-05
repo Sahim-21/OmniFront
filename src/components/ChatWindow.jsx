@@ -19,12 +19,28 @@ function ChatWindow({
   hasActiveModel,
   speech
 }) {
-  // Auto-scroll ref
-  const messagesEndRef = useRef(null)
+  // Follow the answer as it is written, but only while the reader is at the bottom:
+  // scrolling up to read earlier text stops the following, scrolling back down resumes it.
+  const feedRef = useRef(null)
+  const followRef = useRef(true)
+  const lastCount = useRef(0)
 
-  // Scroll to bottom when messages update or loading state changes
+  const handleScroll = () => {
+    const el = feedRef.current
+    if (el) followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+  }
+
+  // A different chat starts at the bottom.
+  useEffect(() => { followRef.current = true }, [activeChatId])
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = feedRef.current
+    if (!el) return
+    // Sending a question always jumps to the bottom.
+    const added = messages.length > lastCount.current
+    lastCount.current = messages.length
+    if (added && messages[messages.length - 1]?.sender === 'user') followRef.current = true
+    if (followRef.current) el.scrollTop = el.scrollHeight
   }, [messages, isLoading])
 
   return (
@@ -74,7 +90,7 @@ function ChatWindow({
       </div>
 
       {/* Conversation Feed */}
-      <div className="flex-1 overflow-y-auto pr-2 -mr-2 scroll-smooth">
+      <div ref={feedRef} onScroll={handleScroll} className="flex-1 overflow-y-auto pr-2 -mr-2">
         <div className="w-full max-w-3xl xl:max-w-4xl mx-auto h-full space-y-5">
         {messagesLoading ? (
           <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]" role="status">
@@ -156,7 +172,8 @@ function ChatWindow({
           </div>
         )}
 
-        <div ref={messagesEndRef} />
+        {/* Keeps the space under the last message the same as before */}
+        <div aria-hidden="true" />
         </div>
       </div>
     </div>

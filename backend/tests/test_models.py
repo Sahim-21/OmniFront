@@ -278,11 +278,16 @@ def test_delete_refused_while_downloading_or_answering(env):
     assert client.delete("/models/ieee/low").json()["error"] == "Cancel the download first."
     client.delete("/models/ieee/low/download")
 
-    ollama.installed.add(MEDIUM)
-    lock = env["app"].state.generation_lock
-    client.portal.call(lock.acquire)
+    ollama.installed.update({LOW, MEDIUM})
+    state = env["app"].state
+    client.portal.call(state.generation_lock.acquire)
+    state.generating_model = MEDIUM              # Medium is writing an answer
     try:
-        assert client.delete("/models/ieee/medium").status_code == 409
+        res = client.delete("/models/ieee/medium")
+        assert res.status_code == 409 and "writing an answer" in res.json()["error"]
+        assert client.delete("/models/ieee/low").status_code == 200    # a model not in use can go
+        assert LOW not in ollama.installed
     finally:
-        lock.release()
+        state.generating_model = None
+        state.generation_lock.release()
     assert client.delete("/models/ieee/medium").status_code == 200

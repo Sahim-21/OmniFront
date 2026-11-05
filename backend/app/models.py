@@ -305,8 +305,9 @@ async def delete_model(model_id: str, tier: str, request: Request, user=Depends(
     job = state.downloads.jobs.get(key)
     if job and job.status == "downloading":
         raise ApiError(409, "Cancel the download first.")
-    if state.generation_lock.locked():
-        raise ApiError(409, "Wait for the current answer to finish, then delete the model.")
+    # Only the model writing the current answer is protected; any other one can go.
+    if state.generation_lock.locked() and state.generating_model == version.ollama_model:
+        raise ApiError(409, "This model is writing an answer. Wait for it to finish, then delete the model.")
     installed = await _installed_or_503(state)
     if version.ollama_model in installed:
         try:

@@ -193,7 +193,13 @@ function App() {
         }
       )
     } catch (err) {
-      if (err.name === 'AbortError') return
+      if (err.name === 'AbortError') {
+        // Stopped by the user (or by switching chats): keep what was written, marked as stopped.
+        // The backend saves the same state, so it looks the same after a refresh.
+        if (aiId) replaceAi(m => ({ ...m, streaming: false, status: 'failed', warnings: [{ type: 'stopped' }] }))
+        else setMessages(prev => prev.map(m => (m.id === tempUserId ? { ...m, status: 'sent' } : m)))
+        return
+      }
       toast.error(err.message)
       if (aiId) {
         replaceAi(m => ({ ...m, streaming: false, status: 'failed' }))
@@ -440,6 +446,7 @@ function App() {
         hasActiveModel={!!activeModel}
         onInputChange={setInput}
         onSend={handleSend}
+        onStop={stopStreaming}
         onMicClick={handleMicClick}
         onFileAttach={handleFileAttach}
         speech={speech}

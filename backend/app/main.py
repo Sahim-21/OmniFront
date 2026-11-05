@@ -52,6 +52,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.state.rag = rag or RagEngine(settings)
     # One answer at a time: a laptop running one local model can't usefully do more.
     app.state.generation_lock = asyncio.Lock()
+    app.state.generating_model = None   # Ollama name of the model writing that answer, if any
     app.state.indexer = Indexer(settings, app.state.rag)
     _resume_indexing(settings.db_path, app.state.indexer)
     app.state.device_probe = device_probe or (lambda: probe(settings.ollama_models_dir))
