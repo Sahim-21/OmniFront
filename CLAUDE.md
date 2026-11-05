@@ -42,12 +42,22 @@ Done (3 Nov 2026):
    was 16/20, which the app reproduces exactly; compare future runs with 16/20. Code, index and
    questions are identical to `ieee_project`.
 
-Next:
-1. Work through the hands-on checklist, `docs/phase6_checklist.md` (install, sign up, models,
-   asking, documents, microphone, internet off, backend/Ollama down, session expiry, 8 GB laptop).
-2. Time Ministral 3 3B on a real 8 GB laptop with a browser open (settles the minimum RAM).
-3. Then Phase 7: installer (Tauri/Electron + PyInstaller), offline licence key, bundled models,
-   model licence notices, Ollama 0.13.1+ (needed by Ministral 3).
+4. Hands-on checklist run 5 Nov 2026 on a fresh clone at `E:\OmniFront-fresh` (D: has only
+   ~2 GB free): 8 of 10 sections pass; results in `docs/phase6_results.md`. Fixed during testing:
+   Stop button, scrolling during an answer, backend generating on after the browser left
+   (Starlette 1.10/Uvicorn 0.54 don't signal disconnects; `chats.py` now polls
+   `request.is_disconnected()`), only the model that is writing is protected from delete; copy
+   buttons added.
+
+Still to do for Phase 6 (needs hardware): voice with a real microphone; timing on an 8 GB laptop
+(settles the minimum RAM). Both can be done with the Phase 7 installer.
+
+**Phase 7, installer: next.** Decided: **Tauri** desktop shell. Planned: self-contained app
+(backend serves the built frontend, data in AppData), bundled Ollama 0.13.1+ on a private port,
+PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
+more can be added later), signed licence keys managed from a separate licence portal (seat
+limits per licence), code-signed installer. Code signing is required: Smart App Control blocks
+unsigned native code.
 
 Open owner decisions (details in `docs/decision.md`):
 - Official minimum RAM: 8 GB or 16 GB (OmniFront uses ~4.2-4.6 GB on the low tier).
@@ -78,8 +88,8 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 90 tests
-npm test                                          # 13 tests
+backend/.venv/Scripts/python -m pytest backend   # 93 tests
+npm test                                          # 17 tests
 npm run lint && npm run build
 
 # Eval (needs Ollama + the model; ~5-20 min per model)
@@ -99,8 +109,11 @@ name like `phi4-mini` is listed as `phi4-mini:latest`).
 - Backend binds to 127.0.0.1 only, with TrustedHost + CORS. Keep it local-only.
 - Licences must allow commercial sale: pypdf (not PyMuPDF/AGPL), faster-whisper (MIT),
   models too (Qwen 2.5 3B is non-commercial; check `ollama show <model> --license`).
-- Windows Smart App Control (on the test PC) blocks `ctranslate2`'s DLL, so voice dictation can
-  fail there with "An Application Control policy has blocked this file". Not an app bug.
+- Windows Smart App Control blocks unsigned native code (it blocked `ctranslate2`'s DLL on the
+  test PC until it was turned off): "An Application Control policy has blocked this file".
+  Customers' PCs will do the same, hence code signing in Phase 7.
+- Streaming answers: the server isn't told when the browser leaves, so `chats.py` checks
+  `request.is_disconnected()` itself. Keep that check if the chat stream is changed.
 - Small models drift from the answer format. `rag_answer` (copied, unchanged) only treats a reply
   as a refusal when it *starts* with `INSUFFICIENT_EVIDENCE`; `RagEngine.check` also accepts an
   uncited reply whose last line gives the code. Read eval answers, not just scores.
