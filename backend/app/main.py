@@ -6,8 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats, documents, models, speech
+from . import auth, chats, documents, domains, models, speech
+from .catalog import Catalog
 from .config import Settings
+from .domains import load_domains
 from .db import connect, init_db
 from .device import probe
 from .errors import install_error_handlers
@@ -41,6 +43,13 @@ def _resume_indexing(db_path, indexer):
         indexer.submit(doc_id)
 
 
+def reload_domains(app):
+    """(Re)reads the domain packs; call again after a pack is installed or removed."""
+    settings = app.state.settings
+    app.state.domains = load_domains([settings.domains_dir, settings.bundled_domains_dir], settings.rag_index_path)
+    app.state.catalog = Catalog(app.state.domains)
+
+
 def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None, transcriber=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
@@ -51,6 +60,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.state.login_limiter = auth.LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
     app.state.ollama = ollama or OllamaClient(settings.ollama_host)
     app.state.rag = rag or RagEngine(settings)
+    reload_domains(app)
     # One answer at a time: a laptop running one local model can't usefully do more.
     app.state.generation_lock = asyncio.Lock()
     app.state.generating_model = None   # Ollama name of the model writing that answer, if any
@@ -77,6 +87,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(auth.router)
     app.include_router(chats.router)
     app.include_router(documents.router)
+    app.include_router(domains.router)
     app.include_router(models.router)
     app.include_router(speech.router)
     # Last, so every API route above takes priority over the screens' catch-all.

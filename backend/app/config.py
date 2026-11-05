@@ -50,6 +50,12 @@ class Settings:
     rag_index_path: Path = field(
         default_factory=_path("OMNI_RAG_INDEX", "rag_index.sqlite")
     )
+    # Domain packs (see domains.py): downloaded ones in the data folder, plus any shipped with the
+    # installer (read-only, in the install folder). The paper index above is the IEEE fallback.
+    domains_dir: Path = field(default_factory=_path("OMNI_DOMAINS_DIR", "domains"))
+    bundled_domains_dir: Path | None = field(
+        default_factory=lambda: Path(os.environ["OMNI_BUNDLED_DOMAINS_DIR"]) if os.environ.get("OMNI_BUNDLED_DOMAINS_DIR") else None
+    )
     # Uploaded files and each user's own search index of them.
     uploads_dir: Path = field(
         default_factory=_path("OMNI_UPLOADS_DIR", "uploads")

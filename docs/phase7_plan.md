@@ -8,6 +8,12 @@ Status: planning done 5 Nov 2026. **Step 7.1 done** on branch `phase7-installer`
 serve the built screens (`OMNI_FRONTEND_DIR`) and all app data sits under one folder
 (`OMNI_DATA_DIR`); a production build calls the API at the address it was loaded from.
 Checked end to end on port 8123 with `dist/` and a separate data folder.
+**Step 7.2 done** (uncommitted): domains are packs (`backend/app/domains.py`) found in
+`<data>/domains` and an optional bundled folder; IEEE falls back to the older `rag_index_path`
+when no pack exists. The catalog is domains × the same three tiers (`catalog.Catalog`), the
+Atlas/Sage placeholders are gone, each question searches its domain's index, index stats follow
+the active domain, and `GET /domains` lists them. `reload_domains(app)` picks up newly installed
+packs. Checked live on port 8123 with the IEEE index as a real pack.
 
 ---
 

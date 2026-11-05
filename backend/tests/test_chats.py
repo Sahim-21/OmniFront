@@ -30,9 +30,11 @@ class FakeRag(RagEngine):
         self.result = make_evidence()
         self.error = None
         self.questions = []
+        self.indexes = []           # which domain index each question searched
 
-    def evidence(self, question, user_id=None):
+    def evidence(self, question, user_id=None, index_path=None):
         self.questions.append(question)
+        self.indexes.append(index_path)
         if self.error:
             raise self.error
         return self.result

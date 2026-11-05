@@ -152,8 +152,7 @@ def _size_label(gb):
 
 def device_summary(device):
     vram = (device.get("gpu") or {}).get("vramGB")
-    main = catalog.CATALOG[0]
-    tier = catalog.recommend(main, device.get("ramGB"), vram)
+    tier = catalog.recommend(catalog.TIERS, device.get("ramGB"), vram)
     return {
         **device,
         "recommendedTier": tier,
@@ -177,11 +176,11 @@ async def models_state(state):
     active = read_active(settings.db_path)
     if active:
         model_id, _, tier = active.partition(":")
-        if running and catalog.resolve(model_id, tier) not in installed:
+        if running and state.catalog.resolve(model_id, tier) not in installed:
             active = None          # removed outside OmniFront (e.g. `ollama rm`)
 
     models = []
-    for model in catalog.CATALOG:
+    for model in state.catalog.models:
         versions = []
         for v in model.versions:
             key = f"{model.id}:{v.tier}"
@@ -214,7 +213,7 @@ async def models_state(state):
             "name": model.name,
             "description": model.description,
             "available": model.available,
-            "recommendedTier": catalog.recommend(model, device.get("ramGB"), vram) if model.available else None,
+            "recommendedTier": catalog.recommend(model.versions, device.get("ramGB"), vram) if model.available else None,
             "versions": versions,
         })
 
@@ -227,13 +226,13 @@ async def models_state(state):
     }
 
 
-def _version_or_404(model_id, tier):
-    model = catalog.get_model(model_id)
+def _version_or_404(state, model_id, tier):
+    model = state.catalog.get_model(model_id)
     if model is None:
         raise ApiError(404, "Unknown model.")
     if not model.available:
         raise ApiError(400, f"{model.name} is coming soon and can't be downloaded yet.")
-    version = catalog.get_version(model_id, tier)
+    version = state.catalog.get_version(model_id, tier)
     if version is None:
         raise ApiError(404, "Unknown model version.")
     return model, version
@@ -262,7 +261,7 @@ async def list_models(request: Request, user=Depends(current_user)):
 @router.post("/models/{model_id}/{tier}/download", status_code=202)
 async def download(model_id: str, tier: str, request: Request, user=Depends(current_user)):
     state = request.app.state
-    model, version = _version_or_404(model_id, tier)
+    model, version = _version_or_404(state, model_id, tier)
     key = f"{model_id}:{tier}"
     label = f"{model.name} ({tier})"
 
@@ -291,7 +290,7 @@ async def download(model_id: str, tier: str, request: Request, user=Depends(curr
 async def cancel_download(model_id: str, tier: str, request: Request, user=Depends(current_user)):
     """Stops a download, or clears the error of one that failed."""
     state = request.app.state
-    _version_or_404(model_id, tier)
+    _version_or_404(state, model_id, tier)
     if not state.downloads.cancel(f"{model_id}:{tier}"):
         raise ApiError(404, "That model isn't downloading.")
     return await models_state(state)
@@ -300,7 +299,7 @@ async def cancel_download(model_id: str, tier: str, request: Request, user=Depen
 @router.delete("/models/{model_id}/{tier}")
 async def delete_model(model_id: str, tier: str, request: Request, user=Depends(current_user)):
     state = request.app.state
-    model, version = _version_or_404(model_id, tier)
+    model, version = _version_or_404(state, model_id, tier)
     key = f"{model_id}:{tier}"
     job = state.downloads.jobs.get(key)
     if job and job.status == "downloading":
@@ -330,7 +329,7 @@ class ActiveBody(BaseModel):
 @router.put("/models/active")
 async def set_active(body: ActiveBody, request: Request, user=Depends(current_user)):
     state = request.app.state
-    model, version = _version_or_404(body.modelId, body.tier)
+    model, version = _version_or_404(state, body.modelId, body.tier)
     installed = await _installed_or_503(state)
     if version.ollama_model not in installed:
         raise ApiError(409, f"Download {model.name} ({body.tier}) before making it active.")

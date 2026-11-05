@@ -56,8 +56,8 @@ Still to do for Phase 6 (needs hardware): voice with a real microphone; timing o
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
 **Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
-7.1 (self-contained app) done. Decided: **Tauri** desktop shell. Planned: self-contained app
-(backend serves the built frontend, data in AppData), bundled Ollama 0.13.1+ on a private port,
+7.1 (self-contained app) and 7.2 (domain packs) done. Decided: **Tauri** desktop shell. Planned: self-contained app
+(backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
 limits per licence), code-signed installer. Code signing is required: Smart App Control blocks
@@ -77,6 +77,8 @@ Open owner decisions (details in `docs/decision.md`):
   backend (`VITE_API_URL`, default http://127.0.0.1:8000).
 - `backend/app/`: FastAPI. `main.py` (`create_app` factory, test doubles injected via kwargs),
   `auth`, `chats` (SSE `/chat`), `documents` + `indexer`, `models` + `catalog` + `device`,
+  `domains` (domain packs: `<data>/domains/<id>/domain.json` + index; the catalog is domains ×
+  the shared tiers; API `modelId` = domain id, e.g. `ieee`),
   `speech` (faster-whisper), `ollama.py` (local-only client).
 - `backend/rag/`: retrieval modules copied unchanged from `ieee_project/scripts` (commit dec5798);
   only imports made package-relative. Settings: top 6, max 3 per paper, hybrid search, abstracts,
@@ -95,7 +97,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
 backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 99 tests
+backend/.venv/Scripts/python -m pytest backend   # 113 tests
 npm test                                          # 17 tests
 npm run lint && npm run build
 

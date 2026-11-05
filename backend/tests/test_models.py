@@ -81,9 +81,6 @@ def wait_for(client, check, timeout=5):
 
 # ---- recommendation rules --------------------------------------------------------------------
 
-IEEE = catalog.get_model("ieee")
-
-
 @pytest.mark.parametrize("ram, vram, tier", [
     (3.8, 4.0, None),        # this dev laptop: below the 8 GB minimum
     (7.8, None, "low"),      # an "8 GB" laptop reports a little under 8
@@ -94,7 +91,7 @@ IEEE = catalog.get_model("ieee")
     (None, None, None),
 ])
 def test_recommendation(ram, vram, tier):
-    assert catalog.recommend(IEEE, ram, vram) == tier
+    assert catalog.recommend(catalog.TIERS, ram, vram) == tier
 
 
 def test_device_reports_hardware_and_recommendation(env):
@@ -129,8 +126,9 @@ def test_lists_catalog_with_installed_state(env):
     low = version(state)
     assert low["status"] == "installed" and low["progress"] == 100 and low["size"] == "3 GB"
     assert version(state, tier="high")["fits"] is False
-    coming = {m["id"]: m for m in state["models"]}
-    assert coming["atlas"]["available"] is False and coming["atlas"]["versions"] == []
+    # One entry per domain; IEEE is the only domain so far.
+    assert [m["id"] for m in state["models"]] == ["ieee"]
+    assert ieee["name"] == "IEEE COSMIC 2025" and [v["tier"] for v in ieee["versions"]] == ["low", "medium", "high"]
 
 
 def test_lists_models_when_ollama_is_down(env):
@@ -181,7 +179,7 @@ def test_download_survives_a_page_refresh(env):
     ollama.hold = True
     client.post("/models/ieee/low/download")
     wait_for(client, lambda s: version(s)["status"] == "downloading")
-    assert client.post("/models/ieee/low/download").json()["error"] == "IEEE Model (low) is already downloading."
+    assert client.post("/models/ieee/low/download").json()["error"] == "IEEE COSMIC 2025 (low) is already downloading."
     ollama.hold = False
     wait_for(client, lambda s: version(s)["status"] == "active")
 
@@ -220,8 +218,7 @@ def test_download_refusals(env):
     client, ollama = env["client"], env["ollama"]
     assert client.post("/models/nope/low/download").status_code == 404
     assert client.post("/models/ieee/huge/download").status_code == 404
-    res = client.post("/models/atlas/low/download")
-    assert res.status_code == 400 and "coming soon" in res.json()["error"]
+    assert client.post("/models/atlas/low/download").status_code == 404      # no such domain
 
     ollama.installed.add(LOW)
     assert client.post("/models/ieee/low/download").status_code == 409
@@ -246,11 +243,11 @@ def test_friendly_pull_errors():
 def test_set_active_needs_an_installed_model(env):
     client, ollama = env["client"], env["ollama"]
     res = client.put("/models/active", json={"modelId": "ieee", "tier": "low"})
-    assert res.status_code == 409 and "Download IEEE Model (low)" in res.json()["error"]
+    assert res.status_code == 409 and "Download IEEE COSMIC 2025 (low)" in res.json()["error"]
     ollama.installed.add(LOW)
     res = client.put("/models/active", json={"modelId": "ieee", "tier": "low"})
     assert res.json()["active"] == {"modelId": "ieee", "tier": "low"}
-    assert client.put("/models/active", json={"modelId": "atlas", "tier": "low"}).status_code == 400
+    assert client.put("/models/active", json={"modelId": "atlas", "tier": "low"}).status_code == 404
 
 
 def test_delete_removes_model_and_clears_active(env):

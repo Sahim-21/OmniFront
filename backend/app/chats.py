@@ -13,7 +13,6 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from rag.rag_answer import INSUFFICIENT_MESSAGE
 
-from . import catalog
 from .auth import current_user, get_db
 from .db import connect
 from .errors import ApiError
@@ -165,9 +164,10 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
         raise ApiError(400, "Type a question first.")
     if len(question) > MAX_MESSAGE:
         raise ApiError(400, f"Questions can be at most {MAX_MESSAGE} characters.")
-    model = catalog.resolve(body.modelId, body.tier)
+    model = state.catalog.resolve(body.modelId, body.tier)
     if model is None:
         raise ApiError(400, "Unknown model. Pick one from Models.")
+    domain = state.catalog.domain(body.modelId)
 
     try:
         installed = await state.ollama.installed_models()
@@ -188,7 +188,7 @@ async def send(body: ChatSend, request: Request, user=Depends(current_user)):
                 chat = _own_chat(db, user["id"], body.chatId)
             else:
                 chat = _insert_chat(db, user["id"], DEFAULT_TITLE)
-            evidence = await run_in_threadpool(state.rag.evidence, question, user["id"])
+            evidence = await run_in_threadpool(state.rag.evidence, question, user["id"], domain.index_path)
 
             now = _now()
             first_message = db.execute("SELECT 1 FROM messages WHERE chat_id = ? LIMIT 1", (chat["id"],)).fetchone() is None
