@@ -50,6 +50,8 @@ def test_finishing_needs_a_login(env):
     ("no-model", {"domainId": "ieee", "tier": "low"}, 409, "Download the model first, then finish setup."),
     ("no-index", {"domainId": "ieee", "tier": "low"}, 409, "IEEE COSMIC 2025 isn't installed on this PC yet."),
     ("ollama-down", {"domainId": "ieee", "tier": "low"}, 503, "Ollama isn't running. Start Ollama and try again."),
+    ("no-search-model", {"domainId": "ieee", "tier": "low"}, 409,
+     "Download the search model first (Try again on the Install step), then finish setup."),
 ])
 def test_finishing_is_refused_until_the_choice_is_really_installed(env, change, body, status, message):
     c = env["client"]
@@ -60,6 +62,8 @@ def test_finishing_is_refused_until_the_choice_is_really_installed(env, change, 
         env["index"].unlink()
     elif change == "ollama-down":
         env["ollama"].down = True
+    elif change == "no-search-model":
+        env["ollama"].installed.discard("nomic-embed-text:latest")
     res = c.post("/setup/finish", json=body)
     assert (res.status_code, res.json()["error"]) == (status, message)
     assert c.get("/setup/status").json()["setupDone"] is False

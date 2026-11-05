@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app import catalog
 from app.config import Settings
 from app.main import create_app
-from app.models import OFFLINE, friendly_pull_error
+from app.models import BUSY, OFFLINE, friendly_pull_error
 from app.ollama import OllamaError, OllamaUnavailable
 from app.rag_engine import RagEngine
 
@@ -21,6 +21,7 @@ class FakeOllama:
         self.installed = {EMBED}
         self.down = False
         self.pull_error = None
+        self.fail_times = {}          # model -> how many pulls fail with pull_error before one succeeds
         self.hold = False
         self.pulled, self.deleted = [], []
 
@@ -36,7 +37,9 @@ class FakeOllama:
         yield {"status": "pulling abc", "digest": "sha256:abc", "total": 1_900_000_000, "completed": 475_000_000}
         while self.hold:
             await asyncio.sleep(0.01)
-        if self.pull_error:
+        if self.pull_error and (not self.fail_times or self.fail_times.get(model, 0) > 0):   # listed models only, if any
+            if model in self.fail_times:
+                self.fail_times[model] -= 1
             raise self.pull_error
         yield {"status": "pulling abc", "digest": "sha256:abc", "total": 1_900_000_000, "completed": 1_900_000_000}
         yield {"status": "verifying sha256 digest"}
@@ -58,6 +61,7 @@ def env(tmp_path):
     settings = Settings(db_path=tmp_path / "t.db", allowed_hosts=["testserver"])
     ollama, device = FakeOllama(), dict(DEVICE)
     app = create_app(settings, ollama=ollama, rag=RagEngine(settings), device_probe=lambda: dict(device))
+    app.state.downloads.retry_waits = (0, 0)     # retry at once in tests
     with TestClient(app) as client:     # keeps one event loop alive for background downloads
         token = client.post("/auth/signup", json={"email": "ana@example.com", "password": "secret123"}).json()["token"]
         client.headers["Authorization"] = f"Bearer {token}"
@@ -288,3 +292,49 @@ def test_delete_refused_while_downloading_or_answering(env):
         state.generating_model = None
         state.generation_lock.release()
     assert client.delete("/models/ieee/medium").status_code == 200
+
+
+# ---- server hiccups and the search model ------------------------------------------------------
+
+BUSY_ERROR = OllamaError("pull model manifest: 503: upstream connect error or disconnect/reset before headers. "
+                         "reset reason: connection timeout")
+
+
+def test_a_server_hiccup_is_retried_and_the_download_still_finishes(env):
+    client, ollama = env["client"], env["ollama"]
+    ollama.pull_error, ollama.fail_times = BUSY_ERROR, {LOW: 2}      # fails twice, then works
+    client.post("/models/ieee/low/download")
+    state = wait_for(client, lambda s: version(s)["status"] == "active")
+    assert version(state)["error"] is None and ollama.pulled.count(LOW) == 3
+
+
+def test_a_server_that_stays_down_says_so_instead_of_blaming_the_internet(env):
+    client, ollama = env["client"], env["ollama"]
+    ollama.pull_error = BUSY_ERROR
+    client.post("/models/ieee/low/download")
+    state = wait_for(client, lambda s: version(s)["error"] is not None)
+    assert version(state)["error"] == BUSY and ollama.pulled.count(LOW) == 3
+
+
+def test_being_offline_is_reported_at_once_without_retrying(env):
+    client, ollama = env["client"], env["ollama"]
+    ollama.pull_error = OllamaError('dial tcp: lookup registry.ollama.ai: no such host')
+    client.post("/models/ieee/low/download")
+    state = wait_for(client, lambda s: version(s)["error"] is not None)
+    assert version(state)["error"] == OFFLINE and ollama.pulled.count(LOW) == 1
+
+
+def test_a_failed_search_model_is_named_and_can_be_fetched_on_its_own(env):
+    client, ollama = env["client"], env["ollama"]
+    ollama.installed.discard(EMBED)
+    ollama.pull_error, ollama.fail_times = BUSY_ERROR, {EMBED: 3}    # the model works, the search model doesn't
+    client.post("/models/ieee/low/download")
+    state = wait_for(client, lambda s: version(s)["error"] is not None)
+    assert LOW in ollama.installed and EMBED not in ollama.installed
+    assert version(state)["error"] == f"Couldn't download the search model. {BUSY}"
+    assert state["embedding"]["installed"] is False
+
+    ollama.pull_error = None                                           # Try again: only the missing part
+    client.post("/models/ieee/low/download")
+    state = wait_for(client, lambda s: s["embedding"]["installed"])
+    assert ollama.pulled[-1] == EMBED and version(state)["error"] is None

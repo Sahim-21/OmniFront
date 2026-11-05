@@ -298,7 +298,9 @@ function InstallStep({ manager, domainId, tier, onBack, onFinished }) {
   const [finishing, setFinishing] = useState(false)
   const model = manager.models.find(m => m.id === domainId)
   const v = manager.getVersionState(domainId, tier)
-  const ready = v.status === STATUS.INSTALLED || v.status === STATUS.ACTIVE
+  const modelReady = v.status === STATUS.INSTALLED || v.status === STATUS.ACTIVE
+  const searchReady = manager.embedding?.installed !== false
+  const ready = modelReady && searchReady
   const downloading = v.status === STATUS.DOWNLOADING
 
   const finish = async () => {
@@ -325,7 +327,7 @@ function InstallStep({ manager, domainId, tier, onBack, onFinished }) {
           {ready ? <Check className="w-4 h-4 text-[var(--success)]" aria-hidden="true" /> : <Download className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />}
           {TIER_LABELS[tier] ?? tier} model · {v.size}
           <span className="ml-auto text-[11px] font-semibold text-[var(--text-muted)]">
-            {ready ? 'Ready' : downloading ? `${v.progress}%` : 'Not downloaded'}
+            {ready ? 'Ready' : downloading ? `${v.progress}%` : modelReady ? 'Search model missing' : 'Not downloaded'}
           </span>
         </div>
         {downloading && (

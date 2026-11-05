@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from .auth import current_user, get_db
 from .errors import ApiError
 from .licensing import is_licensed, require_domain
-from .models import OLLAMA_DOWN, read_active, write_active
+from .models import OLLAMA_DOWN, read_active, tagged, write_active
 from .ollama import OllamaUnavailable
 
 router = APIRouter()
@@ -61,6 +61,8 @@ async def finish_setup(body: FinishBody, request: Request, user=Depends(current_
         raise ApiError(503, OLLAMA_DOWN)
     if model not in installed:
         raise ApiError(409, "Download the model first, then finish setup.")
+    if tagged(state.settings.embed_model) not in installed:
+        raise ApiError(409, "Download the search model first (Try again on the Install step), then finish setup.")
 
     write_active(state.settings.db_path, f"{body.domainId}:{body.tier}")
     db.execute(

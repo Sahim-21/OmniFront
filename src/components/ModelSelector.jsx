@@ -151,6 +151,18 @@ function VersionCard({ model, version, device, recommended, state, manager, offl
           </div>
         )}
 
+        {(status === STATUS.INSTALLED || isActive) && error && (
+          <button
+            type="button"
+            onClick={() => manager.download(model.id, version.tier)}
+            disabled={offline}
+            className="w-full mb-2 min-h-11 lg:min-h-0 py-2 rounded-xl border border-[var(--accent-border-25)] text-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50 disabled:cursor-not-allowed text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            Try again
+          </button>
+        )}
+
         {(status === STATUS.INSTALLED || isActive) && (
           <div className="flex items-center gap-2">
             {isActive ? (
@@ -258,6 +270,11 @@ export default function ModelSelector({ open, onClose, manager, device, dictatio
   if (!open) return null
 
   const offline = !manager.ollamaRunning
+  // A missing search model is fetched through any installed model's download (the backend only
+  // pulls what's missing): the active one if there is one.
+  const searchRetry = manager.activeModel ?? manager.models
+    .flatMap(m => m.versions.map(v => ({ modelId: m.id, tier: v.tier, status: v.status })))
+    .find(v => v.status === STATUS.INSTALLED) ?? null
 
   return (
     <div
@@ -307,6 +324,18 @@ export default function ModelSelector({ open, onClose, manager, device, dictatio
             <button type="button" onClick={refreshModels} className="inline-flex items-center gap-1 font-semibold underline cursor-pointer">
               <RefreshCw className="w-3 h-3" aria-hidden="true" /> Retry
             </button>
+          </Banner>
+        ) : manager.embedding && !manager.embedding.installed && manager.hasInstalled ? (
+          <Banner tone="danger">
+            <AlertTriangle className="w-3 h-3 mt-px shrink-0" aria-hidden="true" />
+            <span className="flex-1">
+              The search model ({manager.embedding.model}, {manager.embedding.size}) isn't downloaded, so questions can't be answered yet.
+            </span>
+            {searchRetry && (
+              <button type="button" onClick={() => manager.download(searchRetry.modelId, searchRetry.tier)} className="font-semibold underline cursor-pointer">
+                Download it
+              </button>
+            )}
           </Banner>
         ) : manager.embedding && !manager.embedding.installed ? (
           <Banner tone="accent">
