@@ -126,7 +126,7 @@ The catalog's model list ("IEEE Model", "Atlas", "Sage") is reorganised as domai
 
 ## 5. Licensing
 
-### 5.1 The licence portal (separate project, separate repo: `OmniFront-portal`)
+### 5.1 The licence portal (separate project, separate repo: `omnirag/omnirag-portal`)
 
 The only online part of OmniRAG.
 
