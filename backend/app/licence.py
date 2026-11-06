@@ -38,8 +38,9 @@ PC_ID_SALT = b"omnirag-pc-v1:"
 KEY_RE = re.compile(r"^OMNI(-[A-Z0-9]{4}){4}$")
 
 # Public keys the app trusts, by key_id (raw Ed25519 public key, base64url).
-# PRODUCTION_KEYS gets the portal's key when the portal is set up.
-PRODUCTION_KEYS: dict = {}
+# The live portal's key (omnirag-portal.pages.dev). The private half lives only in the portal's
+# Cloudflare secrets and the owner's password manager.
+PRODUCTION_KEYS: dict = {"2026-1": "QVi2O4jiBF_WoSLb-g8PlPf6OWsYEAARpzM4EmbTrws"}
 # Development key (private half kept outside the repo, D:\Sahim\omnirag-dev-keys). Trusted only when
 # running from source, never in the packaged app.
 DEV_KEYS = {"dev-1": "qYuZ9jchX5MtbkPJhu0l_zBtavZCEs5MyeQRK17DWm8"}

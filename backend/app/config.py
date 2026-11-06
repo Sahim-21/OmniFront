@@ -92,7 +92,7 @@ class Settings:
     # licence is needed at all. Skipping it is only possible when running from source (development
     # and tests); the packaged app always requires one.
     licence_dir: Path = field(default_factory=_path("OMNI_LICENCE_DIR", "licence"))
-    portal_url: str = os.environ.get("OMNI_PORTAL_URL", "http://127.0.0.1:9100")   # dev portal until the real one exists
+    portal_url: str = os.environ.get("OMNI_PORTAL_URL", "https://omnirag-portal.pages.dev")   # live portal; OMNI_PORTAL_URL points at the dev portal
     licence_required: bool = field(
         default_factory=lambda: not (os.environ.get("OMNI_DEV_SKIP_LICENCE") == "1" and not getattr(sys, "frozen", False))
     )

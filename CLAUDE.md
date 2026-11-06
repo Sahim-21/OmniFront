@@ -115,7 +115,9 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements-build.txt
 backend/.venv/Scripts/python backend/packaging/build_backend.py --channel test --domains domain-packs --out E:/OmniRAG-build
 backend/.venv/Scripts/python desktop/build_desktop.py --out E:/OmniRAG-build   # installer (needs Rust + VS Build Tools, Ollama unzipped in <out>/ollama)
 
-# Licence testing: dev portal on :9100 (sample keys: `dev_portal.py list`; private dev key and
+# Licence testing: the app now defaults to the live portal (https://omnirag-portal.pages.dev, key 2026-1);
+# for the dev portal set OMNI_PORTAL_URL=http://127.0.0.1:9100 and run from source or a test build.
+# Dev portal on :9100 (sample keys: `dev_portal.py list`; private dev key and
 # licence/activation records live outside the repo in D:\Sahim\omnirag-dev-keys)
 backend/.venv/Scripts/python backend/tools/dev_portal.py serve
 backend/.venv/Scripts/python backend/tools/dev_portal.py sign-request <request.json> <activation.lic>
