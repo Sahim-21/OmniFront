@@ -21,7 +21,7 @@ packaged with PyInstaller) → bundled Ollama. First domain: 73 IEEE COSMIC 2025
 | 7.4 Licence check + activation (app side) | Done |
 | 7.5 Packaging: backend exe, bundled Ollama, Tauri app, installer | Done; installer tested by the owner (install, online activation, download, answer, clean shutdown) |
 | 7.6 Signing, notices, permissions, uninstaller | Done and merged, except code signing (awaits a team decision) |
-| Licence portal (separate project) | Built and tested locally, **not deployed**: private repo `omnirag/omnirag-portal` (Sahim-21 is a collaborator); go-live steps in its README |
+| Licence portal (separate project) | **Live** at https://omnirag-portal.pages.dev (private repo `omnirag/omnirag-portal`, Sahim-21 is a collaborator); the app points at it since 6f71910. Details: `docs/PROGRESS.md` |
 
 **Git:** everything is merged into **`main`** (6 Nov 2026: Phase 6 via pull request #2, Phase
 7.1-7.5 via merge 0bdfce5), so a plain clone gets it all:

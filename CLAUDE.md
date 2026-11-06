@@ -1,6 +1,7 @@
 # OmniFront: notes for Claude
 
-Read this first. It carries the project's context between PCs and sessions.
+Read this first. It carries the project's context between PCs and sessions. Then read
+`docs/PROGRESS.md` (6 Nov 2026: what is done, where everything lives, open items, lessons).
 On a new PC also read `docs/HANDOVER.md` (setup, build, what isn't in git); the licence portal
 is briefed in `docs/licence_portal_brief.md`.
 
@@ -60,9 +61,11 @@ Still to do for Phase 6 (needs hardware): voice with a real microphone; timing o
 **Phase 7, installer: in progress**; 7.1-7.5 merged into `main` (6 Nov 2026); plan in `docs/phase7_plan.md`.
 7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5 (packaged backend, bundled Ollama, Tauri app, NSIS installer) done;
 7.6 merged into `main` (25ed60a: permissions, uninstaller, notices; code signing awaits a team
-decision). Licence portal built and tested locally, not deployed yet: private repo
-https://github.com/omnirag/omnirag-portal (Supabase + Cloudflare Pages; its README has the go-live
-steps and its `docs/ACTIVATION_CONTRACT.md` must stay in step with `backend/app/licence.py`). Decided: **Tauri** desktop shell. Planned: self-contained app
+decision). 7.7 done: the licence portal is **live** at https://omnirag-portal.pages.dev (private repo
+https://github.com/omnirag/omnirag-portal; Supabase + Cloudflare Pages), the app trusts its
+production key and defaults to that address (6f71910), and a release installer was installed and
+activated with a real licence. The portal's `docs/ACTIVATION_CONTRACT.md` must stay in step with
+`backend/app/licence.py`. No release installer is published; code signing comes first. Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
