@@ -101,6 +101,10 @@ Installed layout: `C:\Program Files\OmniRAG\` (app, `backend\`, `ollama\`) and
 
 ## 5. Owner decisions still open
 
+- **Rights to the IEEE papers:** the IEEE domain pack ships text excerpts of the COSMIC 2025 papers
+  inside every installer. Confirm the permission (IEEE and/or the authors) to distribute them
+  commercially before selling. Legal question, not technical.
+- **Code-signing route:** team decision from the shared brief (section 6).
 - Official minimum RAM: 8 GB or 16 GB (time Ministral 3 3B on a real 8 GB laptop; OmniRAG uses
   ~4.2-4.6 GB on the low tier).
 - Medium tier: Ministral 3 3B (low, 18/20) outscores Qwen 2.5 7B (medium, 16/20); consider
@@ -116,17 +120,28 @@ Installed layout: `C:\Program Files\OmniRAG\` (app, `backend\`, `ollama\`) and
   (Azure Trusted Signing or OV) and sign the installer, `OmniRAG.exe`, `omnirag-backend.exe`, DLLs.
   The team decides the route from the shared brief "Code signing and licensing"
   (https://claude.ai/artifact/VMBZpX6SFZg5gTBYZS1ZAd; private, shared from its Share menu).
-- **ProgramData permissions:** the installer must give all local users write access to
-  `C:\ProgramData\OmniRAG` (NSIS hook, e.g. `icacls ... /grant *S-1-5-32-545:(OI)(CI)M`), otherwise
-  a second, non-admin Windows user can't write there.
-- **Licence notices** in the installer: Ministral 3 and Qwen 2.5 (Apache 2.0), nomic-embed-text
-  (Apache 2.0), Whisper base.en (MIT), Ollama (MIT), Python/npm dependencies (generate a list),
-  PyInstaller bootloader exception.
-- **Uninstaller:** ask whether to keep `C:\ProgramData\OmniRAG` (models are several GB).
-- Launcher log timestamps are raw (`SystemTime { intervals: ... }`): make them readable dates.
-- The web favicon (`public/favicon.svg`) is still Vite's default logo; use the OmniRAG icon
-  (`desktop/icon-source.svg`).
-- "New chat" silently stops a running answer; a confirm prompt could be friendlier.
+- Done in 7.6 (branch `phase7.6-finishing`, 6 Nov 2026):
+  - **ProgramData permissions:** `desktop/src-tauri/windows/hooks.nsh` creates
+    `C:\ProgramData\OmniRAG` after install/update and grants the built-in Users group
+    (`*S-1-5-32-545`) modify rights, so every Windows user of the PC can use OmniRAG.
+  - **Uninstaller:** Tauri's "Delete the application data" checkbox now also removes
+    `C:\ProgramData\OmniRAG`; unticked (and always during updates) everything is kept.
+  - **Licence notices:** `desktop/notices.py` writes `THIRD_PARTY_NOTICES.txt` at each build (models,
+    Ollama/ggml/CUDA, every Python package, JavaScript package and Rust crate with licence texts);
+    installed next to `OmniRAG.exe`.
+  - Launcher log times are readable UTC dates; the favicon is the OmniRAG icon; Vite's unused
+    template icons (`public/icons.svg`) are removed.
+  - The program is `OmniRAG.exe` (`mainBinaryName`), and each install/update first empties the
+    program's `backend\` and `ollama\` folders so no old version's files linger.
+  - Tested by the owner on 6 Nov 2026: update over an existing install (data, licence and models
+    kept; Users group gets modify rights), uninstall with the data box unticked (data kept),
+    reinstall (straight to login). Not tested: uninstall with the box ticked (owner skipped it).
+- Still open: an end-user licence agreement (EULA) for the installer (owner/legal to write);
+  "New chat" silently stops a running answer (a confirm prompt could be friendlier).
+
+Known limit of the shared install: every Windows user can read `C:\ProgramData\OmniRAG`, so a
+technically skilled user could open the database directly and read other users' chats. Accounts
+separate people inside the app, not on disk.
 
 Phase 6 leftovers: voice with a real microphone; the 8 GB laptop timing (both easy with the installer).
 

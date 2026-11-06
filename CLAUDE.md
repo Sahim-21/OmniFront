@@ -59,7 +59,8 @@ Still to do for Phase 6 (needs hardware): voice with a real microphone; timing o
 
 **Phase 7, installer: in progress**; 7.1-7.5 merged into `main` (6 Nov 2026); plan in `docs/phase7_plan.md`.
 7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5 (packaged backend, bundled Ollama, Tauri app, NSIS installer) done;
-next 7.6 (code signing, notices, ProgramData permissions, uninstaller). Licence portal not started. Decided: **Tauri** desktop shell. Planned: self-contained app
+7.6 in progress on `phase7.6-finishing` (permissions, uninstaller, notices done; code signing
+awaits a team decision). Licence portal not started. Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat

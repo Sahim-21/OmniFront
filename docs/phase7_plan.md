@@ -38,6 +38,12 @@ and `domains/` next to the exe). Packaged defaults: data in `C:\ProgramData\Omni
 shipped packs next to the exe. Trusted licence keys are chosen per build: test builds add the dev
 key; release builds need `PRODUCTION_KEYS` and refuse to build without it. The exe was tested on its
 own (no Python): setup, answers, PDF indexing and voice transcription all work. 287 MB + packs.
+**Step 7.5b-c done:** Tauri desktop app (`desktop/`), bundled Ollama 0.40.14 (CPU, Vulkan, CUDA 12),
+NSIS installer (~0.9 GB, `desktop/build_desktop.py`); tested by the owner on 5 Nov 2026.
+**Step 7.6 in progress** (branch `phase7.6-finishing`): data-folder permissions for all users and
+the uninstaller's keep/delete-data choice (`desktop/src-tauri/windows/hooks.nsh`), generated
+`THIRD_PARTY_NOTICES.txt` (`desktop/notices.py`), readable launcher log times, OmniRAG favicon.
+Remaining: code signing (team decision), an EULA, and the IEEE papers' distribution rights.
 
 ---
 

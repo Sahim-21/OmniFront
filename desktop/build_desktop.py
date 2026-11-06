@@ -67,10 +67,16 @@ def main():
     if (stage / "backend").exists():
         shutil.rmtree(stage / "backend")
     shutil.copytree(backend, stage / "backend")
+    # Licence texts of every bundled package, model and program (required by their licences).
+    subprocess.run([sys.executable, str(DESKTOP / "notices.py"), str(stage / "THIRD_PARTY_NOTICES.txt")], check=True)
     link_staging(stage)
 
     # The bundle's big parts come from the staging folder (kept out of the repo's tauri.conf.json).
-    override = {"bundle": {"resources": {"staging/backend/": "backend/", "staging/ollama/": "ollama/"}}}
+    override = {"bundle": {"resources": {
+        "staging/backend/": "backend/",
+        "staging/ollama/": "ollama/",
+        "staging/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
+    }}}
     override_file = out / "tauri.build.json"
     override_file.write_text(json.dumps(override, indent=2), encoding="utf-8")
 
