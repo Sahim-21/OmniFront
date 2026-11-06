@@ -96,8 +96,11 @@ Installed layout: `C:\Program Files\OmniRAG\` (app, `backend\`, `ollama\`) and
     (test builds then need rebuilding).
 - Sample dev keys (from `dev_portal.py`): `OMNI-DEV1-IEEE-2PCS-0001` (2 PCs),
   `OMNI-DEV2-IEEE-1PCS-0002` (1 PC), `OMNI-DEV3-REVO-KEDX-0003` (revoked).
-- **Building the real portal:** `docs/licence_portal_brief.md`. When it exists, put its public key
-  in `PRODUCTION_KEYS`, set `portal_url`, and build with `--channel release`.
+- **The real portal is live** (6 Nov 2026): https://omnirag-portal.pages.dev, repo
+  github.com/omnirag/omnirag-portal (its own `docs/PROGRESS.md` and `README.md`). The app trusts its
+  production key (`PRODUCTION_KEYS["2026-1"]`) and defaults to that address; release builds
+  (`--channel release`) trust only that key. A release installer was installed and activated with
+  a real licence. `docs/licence_portal_brief.md` is the original brief (now historical).
 
 ## 5. Owner decisions still open
 
@@ -113,14 +116,14 @@ Installed layout: `C:\Program Files\OmniRAG\` (app, `backend\`, `ollama\`) and
 - Fine-tuned model: colleagues only prepared training data (no model exists).
 - Colleagues' demo had "General Assistant" and "Math Tutor" modes; not in OmniRAG.
 
-## 6. Next steps (7.6) and known loose ends
+## 6. Phase 7.6 (done) and known loose ends
 
-7.6:
+7.6 is merged into `main`; the one part still open is:
 - **Code signing** (required: Smart App Control blocks unsigned native code). Buy a certificate
   (Azure Trusted Signing or OV) and sign the installer, `OmniRAG.exe`, `omnirag-backend.exe`, DLLs.
   The team decides the route from the shared brief "Code signing and licensing"
   (https://claude.ai/artifact/VMBZpX6SFZg5gTBYZS1ZAd; private, shared from its Share menu).
-- Done in 7.6 (branch `phase7.6-finishing`, 6 Nov 2026):
+- Done in 7.6 (merged, 6 Nov 2026):
   - **ProgramData permissions:** `desktop/src-tauri/windows/hooks.nsh` creates
     `C:\ProgramData\OmniRAG` after install/update and grants the built-in Users group
     (`*S-1-5-32-545`) modify rights, so every Windows user of the PC can use OmniRAG.
@@ -160,3 +163,24 @@ Phase 6 leftovers: voice with a real microphone; the 8 GB laptop timing (both ea
 - Write decisions in `docs/decision.md`; keep `CLAUDE.md` current.
 - The owner approves commits and pushes; ask first.
 - The owner likes PDF reports for results (`backend/eval/make_report.py`) and live views for long runs.
+
+## 9. Handing the project to someone else: access checklist
+
+Read `CLAUDE.md`, `docs/PROGRESS.md` (this repo) and `docs/PROGRESS.md` in the portal repo first.
+Everything below is **not in git** and has to be handed over by the owner:
+
+| What | Why / where |
+|---|---|
+| GitHub access | App repo `Sahim-21/OmniFront`; portal repo `omnirag/omnirag-portal` (private; the new person needs an invite from the `omnirag` account) |
+| Cloudflare access | Account ragmodel10@gmail.com, Pages project `omnirag-portal` (secrets, deployments, custom domain). Add them as a member rather than sharing the login |
+| Supabase access | Project `vskelinqiksxakjrkjes` (database, users, the admins table, auth settings). Invite as a team member |
+| Portal admin login | Their own Supabase user + a row in the `admins` table + their own authenticator app. Don't share the owner's |
+| **Production signing key** (`SIGNING_KEY`) and `KEY_ENCRYPTION_KEY` | Only in Cloudflare secrets and the owner's password manager. The new person normally does not need them; they only need them to move the portal to another host. The private key can't be read back from Cloudflare, so the password-manager copy is the only backup |
+| Dev signing key | `D:\Sahim\omnirag-dev-keys\dev-1.pem` on the test PC (test builds only; see section 4) |
+| Release installer | Built from `main` 6f71910 and kept off GitHub (896 MB). Rebuild with the commands in `docs/PROGRESS.md` section 5, or take the copy the owner saved. It is unsigned: do not distribute before code signing |
+| Build tools | Python 3.14, Node 22+, Rust + Visual Studio Build Tools, NSIS (comes with Tauri), Ollama unzipped into `<out>\ollama` (section 3). Output on a drive with 10+ GB free |
+| Eval data | `ieee_project\eval\questions_v1.json` (only needed to re-run model evaluations) |
+| Open owner decisions | Code signing, EULA, IEEE distribution rights, minimum RAM, product scope (section 5) |
+
+Before the person starts: make sure `main` in both repos is what they clone, and tell them the
+rules in `CLAUDE.md` (ask before committing/pushing; never put a private key in a repo).
