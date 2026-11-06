@@ -6,6 +6,23 @@ Newest first. Evidence lives in `docs/model_evaluation_2026-11-03.pdf` and in th
 
 ---
 
+## D-005 · Phase 7 direction: Tauri, own licence portal, shared install
+
+**Date:** 5 Nov 2026 · **Decided by:** owner · **Status:** decided; details in `docs/phase7_plan.md`
+
+- **Desktop shell: Tauri** (chosen over Electron and a browser launcher): small, uses the Edge
+  engine already in Windows.
+- **Licensing: our own portal** (website + admin) instead of a service such as Keygen. Licences
+  carry the allowed domains and a maximum number of PCs; each PC activates once and then checks
+  a signed certificate offline.
+- **Releasing a PC slot: owner only**, never customers.
+- **Several people share one install**, so data lives per PC in `C:\ProgramData\OmniRAG`.
+- **Domain and model are chosen in a first-run setup inside the app** (with the PC's recommended
+  model highlighted) and can be added later, rather than on installer pages.
+- Offline activation for PCs that are never online: assumed yes (recommended), not yet confirmed.
+
+---
+
 ## D-004 · Low tier: Ministral 3 3B instead of Phi-4-mini
 
 **Date:** 3 Nov 2026 · **Decided by:** owner · **Status:** done in code (`backend/app/catalog.py`,

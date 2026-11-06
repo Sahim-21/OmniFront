@@ -121,7 +121,7 @@ during testing (below), plus copy buttons added at the owner's request.
   says so without crashing; after restarting Ollama, asking works without reloading.
 - Ollama quit mid-answer: the partial answer stays (saved as failed, 666 characters kept) with
   "The answer was interrupted before it finished." and a "model stopped" message; no freeze.
-- Backend stopped: "Can't reach the OmniFront backend. Make sure it is running and try again.",
+- Backend stopped: "Can't reach the OmniRAG backend. Make sure it is running and try again.",
   no blank screen. After restarting it, the app works and the user is still logged in.
 
 ### 9. Session ends mid-use, Pass

@@ -1,0 +1,3 @@
+# Only for building the installed app (Phase 7.5), not shipped or needed to run from source.
+# PyInstaller: GPL-2.0 with a bootloader exception that allows distributing the built app commercially.
+pyinstaller==6.22.3

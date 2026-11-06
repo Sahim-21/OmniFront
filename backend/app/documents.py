@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, File, Request, UploadFile
 from .auth import current_user, get_db
 from .errors import ApiError
 from .indexer import remove_from_user_index
+from .models import read_active
 
 router = APIRouter(tags=["documents"])
 
@@ -142,7 +143,11 @@ def _paper_index_stats(path: Path):
 
 @router.get("/index/stats")
 def index_stats(request: Request, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
-    papers = _paper_index_stats(request.app.state.settings.rag_index_path)
+    state = request.app.state
+    # The active domain's index; IEEE (always first) when no model is active yet.
+    active = read_active(state.settings.db_path)
+    domain = state.catalog.domain(active.split(":", 1)[0]) if active else None
+    papers = _paper_index_stats((domain or state.domains[0]).index_path)
     docs = db.execute(
         "SELECT COUNT(*), COALESCE(SUM(chunks), 0) FROM documents WHERE user_id = ? AND status = 'ready'",
         (user["id"],),

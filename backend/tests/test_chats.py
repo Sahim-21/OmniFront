@@ -30,9 +30,11 @@ class FakeRag(RagEngine):
         self.result = make_evidence()
         self.error = None
         self.questions = []
+        self.indexes = []           # which domain index each question searched
 
-    def evidence(self, question, user_id=None):
+    def evidence(self, question, user_id=None, index_path=None):
         self.questions.append(question)
+        self.indexes.append(index_path)
         if self.error:
             raise self.error
         return self.result
@@ -290,7 +292,7 @@ def test_ollama_down(env):
 
 
 def test_retrieval_unavailable_releases_the_lock(env):
-    env["rag"].error = RagUnavailable("The paper index is missing. Reinstall OmniFront or rebuild the index.")
+    env["rag"].error = RagUnavailable("The paper index is missing. Reinstall OmniRAG or rebuild the index.")
     r = env["client"].post("/chat", json=SEND)
     assert r.status_code == 503 and "paper index is missing" in r.json()["error"]
     env["rag"].error = None

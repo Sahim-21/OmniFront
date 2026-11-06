@@ -79,7 +79,7 @@ test('reports an unreachable server with a clear message', async () => {
   globalThis.fetch = async () => {
     throw new TypeError('Failed to fetch')
   }
-  await assert.rejects(request('/auth/me'), { status: 0, message: /Can't reach the OmniFront backend/ })
+  await assert.rejects(request('/auth/me'), { status: 0, message: /Can't reach the OmniRAG backend/ })
 })
 
 test('a 401 with a token clears it and signals logout', async () => {

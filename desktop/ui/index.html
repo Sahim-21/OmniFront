@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>OmniRAG</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height: 100%; margin: 0; }
+    body { background: #0b0f17; color: #e6e8ee; font: 13px/1.5 "Segoe UI", system-ui, sans-serif;
+           display: flex; align-items: center; justify-content: center; }
+    .card { text-align: center; max-width: 420px; padding: 24px; }
+    .logo { width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 18px;
+            background: linear-gradient(45deg, #6d5dfc, #a78bfa); animation: pulse 1.6s ease-in-out infinite; }
+    h1 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+    p { color: #9aa3b5; margin: 0; }
+    .error .logo { animation: none; background: #e0675a; }
+    .error p { color: #f0a49a; }
+    @keyframes pulse { 50% { opacity: .45; } }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="logo"></div>
+    <h1 id="title">Starting OmniRAG…</h1>
+    <p id="detail">Getting the local engine ready. This takes a few seconds.</p>
+  </div>
+  <script>
+    // Called by the desktop app if the local engine can't start.
+    window.showError = (message) => {
+      document.getElementById('card').classList.add('error')
+      document.getElementById('title').textContent = "OmniRAG couldn't start"
+      document.getElementById('detail').textContent = message
+    }
+  </script>
+</body>
+</html>

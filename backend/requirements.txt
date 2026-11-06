@@ -9,6 +9,8 @@ faster-whisper==1.2.1
 # av 16+ breaks faster-whisper 1.2.1's audio decoding
 av==15.1.0
 python-multipart==0.0.33
+# Licence certificates: Ed25519 signature check (Apache-2.0 OR BSD-3-Clause)
+cryptography==50.0.2
 
 # development / tests
 pytest==9.2.0

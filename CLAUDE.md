@@ -1,8 +1,13 @@
 # OmniFront: notes for Claude
 
 Read this first. It carries the project's context between PCs and sessions.
+On a new PC also read `docs/HANDOVER.md` (setup, build, what isn't in git); the licence portal
+is briefed in `docs/licence_portal_brief.md`.
 
 ## What this is
+
+**Name:** customers see **OmniRAG** (screens, messages, installer, folder and exe names). OmniFront
+is only the internal/repo name; code identifiers, `OMNI_*` settings and storage keys keep it.
 
 An offline RAG assistant sold to clients for a one-time payment. Everything runs on the
 **client's own PC**: React frontend + local FastAPI backend + Ollama. The client picks a model
@@ -52,8 +57,10 @@ Done (3 Nov 2026):
 Still to do for Phase 6 (needs hardware): voice with a real microphone; timing on an 8 GB laptop
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
-**Phase 7, installer: next.** Decided: **Tauri** desktop shell. Planned: self-contained app
-(backend serves the built frontend, data in AppData), bundled Ollama 0.13.1+ on a private port,
+**Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
+7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5 (packaged backend, bundled Ollama, Tauri app, NSIS installer) done;
+next 7.6 (code signing, notices, ProgramData permissions, uninstaller). Licence portal not started. Decided: **Tauri** desktop shell. Planned: self-contained app
+(backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
 PyInstaller backend, first-run setup (activation key, domain, model with hardware recommendation;
 more can be added later), signed licence keys managed from a separate licence portal (seat
 limits per licence), code-signed installer. Code signing is required: Smart App Control blocks
@@ -73,12 +80,17 @@ Open owner decisions (details in `docs/decision.md`):
   backend (`VITE_API_URL`, default http://127.0.0.1:8000).
 - `backend/app/`: FastAPI. `main.py` (`create_app` factory, test doubles injected via kwargs),
   `auth`, `chats` (SSE `/chat`), `documents` + `indexer`, `models` + `catalog` + `device`,
-  `speech` (faster-whisper), `ollama.py` (local-only client).
+  `domains` (domain packs: `<data>/domains/<id>/domain.json` + index; the catalog is domains ×
+  the shared tiers; API `modelId` = domain id, e.g. `ieee`),
+  `setup` (first-run status/finish), `speech` (faster-whisper), `ollama.py` (local-only client).
 - `backend/rag/`: retrieval modules copied unchanged from `ieee_project/scripts` (commit dec5798);
   only imports made package-relative. Settings: top 6, max 3 per paper, hybrid search, abstracts,
   temperature 0, num_ctx 8192, seed 42.
 - `backend/data/` (gitignored): `omnifront.db`, `rag_index.sqlite` (copy from
-  `ieee_project/data/rag/index/`), `uploads/`, `user_indexes/`, `whisper/`.
+  `ieee_project/data/rag/index/`), `uploads/`, `user_indexes/`, `whisper/`. `OMNI_DATA_DIR`
+  moves all of it (the installed app will use `C:\ProgramData\OmniRAG`); each path also has
+  its own `OMNI_*` variable. `backend/app/frontend.py` serves `dist/` when `OMNI_FRONTEND_DIR`
+  is set (API routes always win).
 
 ## Commands (Windows)
 
@@ -86,11 +98,24 @@ Open owner decisions (details in `docs/decision.md`):
 python -m venv backend/.venv
 backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm install
-backend/.venv/Scripts/python backend/run.py      # backend on 127.0.0.1:8000
+OMNI_DEV_SKIP_LICENCE=1 backend/.venv/Scripts/python backend/run.py   # backend on 127.0.0.1:8000, no licence needed (source only)
 npm run dev                                       # frontend on localhost:5173
-backend/.venv/Scripts/python -m pytest backend   # 93 tests
+backend/.venv/Scripts/python -m pytest backend   # 147 tests
 npm test                                          # 17 tests
 npm run lint && npm run build
+
+# Run like the installed app: backend serves dist/, all data in one folder (Phase 7.1)
+OMNI_DATA_DIR=E:/some/folder OMNI_FRONTEND_DIR=dist backend/.venv/Scripts/python backend/run.py --port 8123
+
+# Packaged backend (Phase 7.5): build output on E: because D: is nearly full
+backend/.venv/Scripts/python -m pip install -r backend/requirements-build.txt
+backend/.venv/Scripts/python backend/packaging/build_backend.py --channel test --domains domain-packs --out E:/OmniRAG-build
+backend/.venv/Scripts/python desktop/build_desktop.py --out E:/OmniRAG-build   # installer (needs Rust + VS Build Tools, Ollama unzipped in <out>/ollama)
+
+# Licence testing: dev portal on :9100 (sample keys: `dev_portal.py list`; private dev key and
+# licence/activation records live outside the repo in D:\Sahim\omnirag-dev-keys)
+backend/.venv/Scripts/python backend/tools/dev_portal.py serve
+backend/.venv/Scripts/python backend/tools/dev_portal.py sign-request <request.json> <activation.lic>
 
 # Eval (needs Ollama + the model; ~5-20 min per model)
 backend/.venv/Scripts/python backend/eval/run_eval.py ministral-3:3b qwen2.5:7b-instruct
@@ -105,6 +130,10 @@ name like `phi4-mini` is listed as `phi4-mini:latest`).
 
 ## Conventions and gotchas
 
+- **Licence:** the backend requires a valid activation certificate (`backend/app/licence.py`)
+  unless `OMNI_DEV_SKIP_LICENCE=1`, which only works when running from source (tests set it in
+  `backend/tests/conftest.py`). Never put a production signing key in the repo; the app only holds
+  public keys (`PRODUCTION_KEYS`, filled once the portal exists).
 - Every backend error is `{"error": "<user-safe message>"}`; the frontend toasts it.
 - Backend binds to 127.0.0.1 only, with TrustedHost + CORS. Keep it local-only.
 - Licences must allow commercial sale: pypdf (not PyMuPDF/AGPL), faster-whisper (MIT),

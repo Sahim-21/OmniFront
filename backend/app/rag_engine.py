@@ -71,18 +71,20 @@ class RagEngine:
                     ) from exc
             return self._embedder
 
-    def evidence(self, question, user_id=None):
+    def evidence(self, question, user_id=None, index_path=None):
         """Returns the evidence list (rag_answer.Evidence) for a question; may be empty.
 
+        `index_path` is the chosen domain's search index (default: the IEEE paper index).
         Without uploaded documents this is exactly the IEEE pipeline's retrieval. With them,
         the best passages from the papers and from the user's documents compete on score.
         """
-        if not self.settings.rag_index_path.is_file():
-            raise RagUnavailable("The paper index is missing. Reinstall OmniFront or rebuild the index.")
+        index_path = Path(index_path or self.settings.rag_index_path)
+        if not index_path.is_file():
+            raise RagUnavailable("The paper index is missing. Reinstall OmniRAG or rebuild the index.")
         embedder = self.get_embedder()
         own = user_index_path(self.settings, user_id) if user_id is not None else None
         try:
-            with rag_store.VectorStore(self.settings.rag_index_path, embedder.config()) as papers:
+            with rag_store.VectorStore(index_path, embedder.config()) as papers:
                 if own is None or not _has_documents(own):
                     hits = rag_retrieval.retrieve_balanced(
                         papers, embedder, question, top_k=TOP_K, hybrid=True,

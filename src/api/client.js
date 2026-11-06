@@ -1,13 +1,17 @@
-// The one place that talks to the OmniFront backend: base URL, bearer token,
+// The one place that talks to the OmniRAG backend: base URL, bearer token,
 // JSON, the { error } format and 401 handling all live here.
 
 const TOKEN_KEY = 'omnifront.token'
 export const UNAUTHORIZED_EVENT = 'omnifront:unauthorized'
 
-// Vite injects import.meta.env in the app; plain Node (tests) has no env object.
-export const API_URL = (import.meta.env?.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '')
+// Where the API lives. VITE_API_URL wins if set. A production build is served by the backend
+// itself (the installed app), so it calls the address it was loaded from (''); the dev server
+// and plain Node (tests, which have no import.meta.env) use the local backend on port 8000.
+export const API_URL = (
+  import.meta.env?.VITE_API_URL ?? (import.meta.env?.PROD ? '' : 'http://127.0.0.1:8000')
+).replace(/\/+$/, '')
 
-const NETWORK_ERROR = "Can't reach the OmniFront backend. Make sure it is running and try again."
+const NETWORK_ERROR = "Can't reach the OmniRAG backend. Make sure it is running and try again."
 const GENERIC_ERROR = 'Something went wrong. Please try again.'
 
 export class ApiError extends Error {
