@@ -23,10 +23,10 @@ packaged with PyInstaller) → bundled Ollama. First domain: 73 IEEE COSMIC 2025
 | 7.6 Signing, notices, permissions, uninstaller | **Next** (list in section 6) |
 | Licence portal (separate project) | **Not started**; full brief in `docs/licence_portal_brief.md` |
 
-**Git:** all work is on branch **`phase7-installer`** (it contains `phase6-eval`). Neither is merged
-into `main` yet, so clone with:
+**Git:** everything is merged into **`main`** (6 Nov 2026: Phase 6 via pull request #2, Phase
+7.1-7.5 via merge 0bdfce5), so a plain clone gets it all:
 
-    git clone -b phase7-installer https://github.com/Sahim-21/OmniFront
+    git clone https://github.com/Sahim-21/OmniFront
 
 **Test installer:** attached to the GitHub Release `v1.0.0-test` (854 MB, too big for git). It is a
 **test build**: it trusts the development licence key, so activate it with a dev-portal key
@@ -36,7 +36,7 @@ into `main` yet, so clone with:
 
 Windows 11. Python 3.14, Node 22+, Git, Ollama (from ollama.com).
 
-    git clone -b phase7-installer https://github.com/Sahim-21/OmniFront
+    git clone https://github.com/Sahim-21/OmniFront
     cd OmniFront
     python -m venv backend/.venv
     backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
@@ -114,6 +114,8 @@ Installed layout: `C:\Program Files\OmniRAG\` (app, `backend\`, `ollama\`) and
 7.6:
 - **Code signing** (required: Smart App Control blocks unsigned native code). Buy a certificate
   (Azure Trusted Signing or OV) and sign the installer, `OmniRAG.exe`, `omnirag-backend.exe`, DLLs.
+  The team decides the route from the shared brief "Code signing and licensing"
+  (https://claude.ai/artifact/VMBZpX6SFZg5gTBYZS1ZAd; private, shared from its Share menu).
 - **ProgramData permissions:** the installer must give all local users write access to
   `C:\ProgramData\OmniRAG` (NSIS hook, e.g. `icacls ... /grant *S-1-5-32-545:(OI)(CI)M`), otherwise
   a second, non-admin Windows user can't write there.

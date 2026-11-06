@@ -57,7 +57,7 @@ Done (3 Nov 2026):
 Still to do for Phase 6 (needs hardware): voice with a real microphone; timing on an 8 GB laptop
 (settles the minimum RAM). Both can be done with the Phase 7 installer.
 
-**Phase 7, installer: in progress** on branch `phase7-installer`; plan in `docs/phase7_plan.md`.
+**Phase 7, installer: in progress**; 7.1-7.5 merged into `main` (6 Nov 2026); plan in `docs/phase7_plan.md`.
 7.1 (self-contained app), 7.2 (domain packs), 7.3 (first-run setup) 7.4 (licence check) and 7.5 (packaged backend, bundled Ollama, Tauri app, NSIS installer) done;
 next 7.6 (code signing, notices, ProgramData permissions, uninstaller). Licence portal not started. Decided: **Tauri** desktop shell. Planned: self-contained app
 (backend serves the built frontend, data in ProgramData\OmniRAG shared by all users), bundled Ollama 0.13.1+ on a private port,
