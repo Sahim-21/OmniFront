@@ -38,6 +38,24 @@ def _path(env_name, *parts):
     return lambda: Path(os.environ.get(env_name) or data_dir().joinpath(*parts))
 
 
+def _ollama_lib():
+    """Ollama's library folder inside the install (packaged app only): <install>/ollama/lib/ollama."""
+    if os.environ.get("OMNI_OLLAMA_LIB_DIR"):
+        return Path(os.environ["OMNI_OLLAMA_LIB_DIR"])
+    here = install_dir()
+    lib = here.parent / "ollama" / "lib" / "ollama" if here else None
+    return lib if lib and lib.is_dir() else None
+
+
+def _gpu_pin():
+    """The GPU pack's fixed description (size, checksum) that the installer ships next to ollama.exe."""
+    if os.environ.get("OMNI_GPU_PIN"):
+        return Path(os.environ["OMNI_GPU_PIN"])
+    lib = _ollama_lib()
+    pin = lib.parent.parent / "gpu-pack.json" if lib else None
+    return pin if pin and pin.is_file() else None
+
+
 def _list(name, default):
     raw = os.environ.get(name)
     if not raw:
@@ -88,6 +106,13 @@ class Settings:
         default_factory=_path("OMNI_WHISPER_DIR", "whisper")
     )
     max_audio_mb: int = 10
+    # Optional NVIDIA GPU support (gpu.py), used by the installer variant that doesn't bundle the
+    # GPU files: where the downloaded files go (via a junction made by the installer), where to get
+    # them from (an https address or a folder), and the pinned description of the pack.
+    gpu_dir: Path = field(default_factory=_path("OMNI_GPU_DIR", "gpu"))
+    gpu_pack_source: str = os.environ.get("OMNI_GPU_PACK_URL", "")
+    ollama_lib_dir: Path | None = field(default_factory=_ollama_lib)
+    gpu_pin_path: Path | None = field(default_factory=_gpu_pin)
     # Licence (licence.py): the activation certificate's folder, the licence portal, and whether a
     # licence is needed at all. Skipping it is only possible when running from source (development
     # and tests); the packaged app always requires one.

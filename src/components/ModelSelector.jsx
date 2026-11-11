@@ -3,6 +3,7 @@ import { Check, Download, Trash2, X, AlertTriangle, Sparkles, Cpu, RefreshCw, Cl
 import { TIER_LABELS } from '../models/catalog.js'
 import { STATUS } from '../hooks/useModelManager.js'
 import useDialogA11y from '../hooks/useDialogA11y.js'
+import GpuCard from './GpuCard.jsx'
 
 const fmtGB = (gb) => (gb >= 10 ? Math.round(gb) : gb.toFixed(1))
 
@@ -310,6 +311,8 @@ export default function ModelSelector({ open, onClose, manager, device, dictatio
         </div>
 
         <DeviceSummary info={device} />
+
+        <GpuCard />
 
         {manager.error ? (
           <Banner tone="danger">

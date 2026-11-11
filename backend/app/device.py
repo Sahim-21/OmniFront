@@ -1,6 +1,7 @@
 """Reads this PC's hardware: RAM, CPU threads, NVIDIA graphics memory and free disk space."""
 
 import functools
+import re
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,26 @@ def nvidia_gpu():
         except ValueError:
             continue
     return max(cards, key=lambda c: c["vramGB"]) if cards else None
+
+
+@functools.lru_cache(maxsize=1)
+def nvidia_info():
+    """The NVIDIA card (see nvidia_gpu) plus its driver version and the newest CUDA version that
+    driver supports, e.g. {name, vramGB, driver: "576.02", cuda: "12.9"}, or None."""
+    gpu = nvidia_gpu()
+    exe = shutil.which("nvidia-smi")
+    if not gpu or not exe:
+        return None
+    try:
+        out = subprocess.run(
+            [exe], capture_output=True, text=True, timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    driver = re.search(r"Driver Version:\s*([\d.]+)", out)
+    cuda = re.search(r"CUDA Version:\s*(\d+\.\d+)", out)
+    return {**gpu, "driver": driver.group(1) if driver else None, "cuda": cuda.group(1) if cuda else None}
 
 
 def disk_free_gb(path: Path):

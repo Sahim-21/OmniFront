@@ -6,12 +6,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, chats, documents, domains, licensing, models, setup, speech
+from . import auth, chats, documents, domains, gpu, licensing, models, setup, speech
 from .catalog import Catalog
 from .config import Settings
 from .domains import load_domains
 from .db import connect, init_db
-from .device import probe
+from .device import nvidia_info, probe
 from .errors import install_error_handlers
 from .frontend import mount_frontend
 from .indexer import Indexer
@@ -52,7 +52,7 @@ def reload_domains(app):
 
 
 def create_app(settings: Settings | None = None, *, ollama=None, rag=None, device_probe=None, transcriber=None,
-               licence=None) -> FastAPI:
+               licence=None, gpu_probe=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
     _fail_interrupted_answers(settings.db_path)
@@ -71,6 +71,8 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     _resume_indexing(settings.db_path, app.state.indexer)
     app.state.device_probe = device_probe or (lambda: probe(settings.ollama_models_dir))
     app.state.downloads = models.Downloads(app.state.ollama, settings.db_path)
+    app.state.gpu = gpu.GpuManager(settings)
+    app.state.gpu_probe = gpu_probe or nvidia_info
     app.state.transcriber = transcriber or speech.Transcriber(settings.whisper_model, settings.whisper_dir, "140 MB")
 
     install_error_handlers(app)
@@ -92,6 +94,7 @@ def create_app(settings: Settings | None = None, *, ollama=None, rag=None, devic
     app.include_router(documents.router)
     app.include_router(domains.router)
     app.include_router(models.router)
+    app.include_router(gpu.router)
     app.include_router(speech.router)
     app.include_router(setup.router)
     app.include_router(licensing.router)

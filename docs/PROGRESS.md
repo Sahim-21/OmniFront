@@ -107,3 +107,18 @@ should reach customers until code signing is done.
 - Files written with a BOM or LF/CRLF mix cause noise; edit with tools that keep each file's
   line endings (the repo files are CRLF on this PC).
 - Windows: unload Ollama models before `npm run build` on low-RAM PCs; keep big build output on E:.
+
+## 8. Alternate build: small installer, NVIDIA files only where needed (branch `phase8-gpu-download`, 11 Nov 2026)
+
+The original build (896 MB installer, `E:\OmniRAG-build`) is unchanged and still the default (`--gpu-packs bundled`).
+The alternate build (`--gpu-packs download`) leaves CUDA and Vulkan out of the installer (103 MiB, about 0.4 GB installed):
+the installer makes `<install>\ollama\lib\ollama\cuda_v12` a junction to `C:\ProgramData\OmniRAG\gpu\cuda_v12`
+(`desktop/src-tauri/windows/hooks-gpu.nsh`); the app downloads the 934 MB pack only on PCs with an NVIDIA card
+of 4 GB or more and a CUDA 12+ driver (`backend/app/gpu.py`, `GET/POST/DELETE /gpu`, Models screen card). The pack's size and
+SHA-256 are pinned in `<install>\ollama\gpu-pack.json` (built by `desktop/make_gpu_packs.py`). Source: `OMNI_GPU_PACK_URL` or
+`<data>\gpu\source.txt` (https address or folder). Build output `E:\OmniRAG-build-gpu` (installer, `gpu-packs\cuda_v12.zip`, `nvidia-test-kit`).
+
+Tested: 19 new backend tests (166 total pass), screens lint and tests pass, the installer compiles with the GPU hooks. **Not yet tested:**
+the installer's junction creation, update and uninstall on a real install, and CUDA through the junction on an NVIDIA PC
+(`docs/gpu-test/TEST_ALTERNATE_BUILD.md`). Whisper stays on the CPU. Not for release until that test passes. Ollama also ignores
+`OLLAMA_LIBRARY_PATH`, which is why a junction is used (see `docs/gpu-test/README.md`).

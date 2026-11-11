@@ -31,6 +31,18 @@ class OllamaClient:
             raise OllamaUnavailable(str(exc)) from exc
         return {m.get("name", "") for m in resp.json().get("models", [])}
 
+    async def loaded_models(self) -> list:
+        """Models currently in memory: [{name, size, size_vram}]. size_vram > 0 means the graphics card is used."""
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
+                resp = await client.get(f"{self.host}/api/ps")
+                resp.raise_for_status()
+        except httpx.ConnectError as exc:
+            raise OllamaUnavailable(str(exc)) from exc
+        except httpx.HTTPError as exc:
+            raise OllamaError(str(exc)) from exc
+        return resp.json().get("models", [])
+
     async def pull(self, model: str):
         """Downloads a model, yielding Ollama's progress events ({status, digest, total, completed})."""
         # No overall limit (big models take a while), but fail if no progress arrives for 2 minutes.
