@@ -118,7 +118,20 @@ of 4 GB or more and a CUDA 12+ driver (`backend/app/gpu.py`, `GET/POST/DELETE /g
 SHA-256 are pinned in `<install>\ollama\gpu-pack.json` (built by `desktop/make_gpu_packs.py`). Source: `OMNI_GPU_PACK_URL` or
 `<data>\gpu\source.txt` (https address or folder). Build output `E:\OmniRAG-build-gpu` (installer, `gpu-packs\cuda_v12.zip`, `nvidia-test-kit`).
 
-Tested: 19 new backend tests (166 total pass), screens lint and tests pass, the installer compiles with the GPU hooks. **Not yet tested:**
-the installer's junction creation, update and uninstall on a real install, and CUDA through the junction on an NVIDIA PC
-(`docs/gpu-test/TEST_ALTERNATE_BUILD.md`). Whisper stays on the CPU. Not for release until that test passes. Ollama also ignores
+Tested: 19 new backend tests (166 total pass), screens lint and tests pass, the installer compiles with the GPU hooks.
+
+**NVIDIA PC test, 16 Nov 2026** (RTX 3050 Laptop, 4 GB, driver 592.27 reporting CUDA 13.1; `docs/gpu-test/TEST_ALTERNATE_BUILD.md`).
+Passed: junction created by the installer (installed size 383 MB); `library=cpu` before the pack; pack download and install
+(14 files + `installed.json`); **after a restart `library=CUDA ... libdirs=ollama,cuda_v12` through the junction, 2760 MiB in use per
+`nvidia-smi`**; an emptied DLL falls back to `library=cpu` without a crash; the Install again and Remove buttons work; uninstall with
+the data box ticked removes `Program Files\OmniRAG` and `ProgramData\OmniRAG`.
+A second run the same day (owner-reported) passed the update over an install and the uninstall with the data box unticked
+with the pack present (tests 1-3 of the follow-up), and the tampered-zip checksum rejection. Test 4, speed: the same question was
+about 30 s faster with the GPU files installed (a 4 GB card can't hold the 3.3 GB model plus context, so part of the model stays
+on the CPU; cards of 6 GB or more should gain more). The first attempt showed no gain because OmniRAG hadn't been restarted.
+Note: Task Manager's default GPU graph hides compute work; use its Cuda view or `nvidia-smi`.
+On the AMD test PC (no NVIDIA) the small installer installed over the release build as an update: junction present, GPU folder empty,
+licence kept, 383 MB installed. **Not yet confirmed by eye:** that Models shows no Graphics card box on that PC.
+**Before release:** permanent hosting for the 934 MB pack, then set the default `OMNI_GPU_PACK_URL` (today only `source.txt` or the
+environment variable work, so customers can't download it yet). Whisper stays on the CPU. Ollama also ignores
 `OLLAMA_LIBRARY_PATH`, which is why a junction is used (see `docs/gpu-test/README.md`).
