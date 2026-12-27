@@ -18,13 +18,11 @@ It goes online only to download models and to activate a licence once.
 
 ```mermaid
 flowchart LR
-    D[Documents] --> C[Split by section]
-    C --> I[(Local index)]
-    Q[Question] --> S[Keyword + embedding search]
+    D[Documents] --> I[(Local index)]
+    Q[Question] --> S[Keyword and<br/>meaning search]
     I --> S
-    S --> M[Local model in Ollama]
-    M --> V[Citation check]
-    V --> A[Answer with sources]
+    S --> M[Local model<br/>in Ollama]
+    M --> A[Answer with<br/>checked sources]
 ```
 
 Embedding search finds passages with a similar meaning but can miss exact names and numbers. BM25 keyword search is strong at those, so OmniFront runs both and merges the two rankings with Reciprocal Rank Fusion. The code is in [`backend/rag`](backend/rag).
